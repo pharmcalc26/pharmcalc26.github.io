@@ -326,31 +326,62 @@ ped:"Weight-based pediatric dosing, body surface area and pediatric eGFR",
 neon:"Delivery-room and NICU doses by weight, including dextrose, vitamin K, antibiotics and surfactant"};
 var GRP=[["clin","Clinical","clinical"],["flu","IV Fluids & Conversions","iv"],["conv","Drug Conversions","conversions"],["ped","Pediatrics","pediatrics"],["neon","Neonatal","neonatal"]];
 var GHASH={clinical:"clin",iv:"flu",conversions:"conv",pediatrics:"ped",neonatal:"neon"};
-function foot(){return '<div class="warn">For educational use by healthcare professionals. Not a substitute for clinical judgment. Verify all results.<br>Version 2.1 · formulas and dose tables last reviewed 17 December 2026.</div>'+
+var CUR=null,PREV=null;
+var FKEY="pharmcalc_favorites_v1";
+function favs(){try{var a=JSON.parse(localStorage.getItem(FKEY));return Array.isArray(a)?a.filter(function(id){return CALCS.some(function(c){return c.id===id})}):[]}catch(e){return []}}
+function setFavs(a){try{localStorage.setItem(FKEY,JSON.stringify(a))}catch(e){}}
+function toggleFav(id){var a=favs(),i=a.indexOf(id);if(i<0)a.push(id);else a.splice(i,1);setFavs(a);return i<0}
+function starHtml(id){var on=favs().indexOf(id)>=0,l=on?"Remove from favorites":"Add to favorites";
+  return'<button class="star" type="button" data-fav="'+id+'" aria-pressed="'+on+'" aria-label="'+l+'" title="'+l+'">'+(on?"\u2605":"\u2606")+"</button>"}
+function rowHtml(c){return'<div class="card item itemrow"><button class="pick" type="button" data-id="'+c.id+'"><b>'+esc(c.name)+"</b><span>"+esc(c.desc)+"</span></button>"+starHtml(c.id)+"</div>"}
+function navHtml(){return'<nav class="nav" aria-label="Page navigation"><button class="b o" type="button" data-nav="home">Home</button><button class="b o" type="button" data-nav="prev">Previous page</button></nav>'}
+function goPrev(){location.hash=PREV||""}
+function bindRows(){
+  main.querySelectorAll(".pick").forEach(function(b){b.onclick=function(){location.hash=b.dataset.id}});
+  main.querySelectorAll(".star").forEach(function(b){b.onclick=function(){
+    var on=toggleFav(b.dataset.fav),l=on?"Remove from favorites":"Add to favorites";
+    if(CUR==="favorites"&&!on)return favlist();
+    b.setAttribute("aria-pressed",on);b.setAttribute("aria-label",l);b.title=l;b.textContent=on?"\u2605":"\u2606"}});
+  main.querySelectorAll("[data-nav]").forEach(function(b){b.onclick=function(){if(b.dataset.nav==="home")location.hash="";else goPrev()}});
+}
+function favlist(){
+  document.title="Favorites \u00b7 PharmCalc";main.removeAttribute("data-g");
+  var ids=favs(),list=CALCS.filter(function(c){return ids.indexOf(c.id)>=0});
+  main.innerHTML='<button class="back" id="bk">\u2190 Home</button><h1>Favorites</h1><p class="sub">'+
+  (list.length?"The calculators you have starred.":"No favorites yet. Press the star beside any calculator to keep it here.")+
+  '</p><div class="grid">'+list.map(rowHtml).join("")+"</div>"+navHtml()+foot();
+  $("bk").onclick=function(){location.hash=""};
+  bindRows();
+}
+function foot(){return '<div class="warn">For educational use by healthcare professionals. Not a substitute for clinical judgment. Verify all results.<br>Version 2.2 · formulas and dose tables last reviewed 17 December 2026.</div>'+
   '<div class="card"><h2>References</h2>'+refList(Object.keys(R))+"</div>"}
 function tabsHtml(g){return'<div class="tabs" role="tablist">'+
   GRP.map(function(t){return'<button class="tab" role="tab" aria-selected="'+(t[0]===g)+'" data-t="'+t[2]+'" data-c="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>"}
 function landing(){
   document.title="PharmCalc";main.removeAttribute("data-g");
+  var nf=favs().length;
   main.innerHTML='<h1>PharmCalc</h1><p class="sub">Clinical calculators for pharmacists and nurses. Choose a category to see its calculators.</p><div class="grid">'+
+  '<button class="card item" data-t="favorites"><b>\u2605 Favorites</b><span>'+
+  (nf?nf+" starred calculator"+(nf===1?"":"s"):"Star the calculators you reach for most")+"</span></button>"+
   GRP.map(function(t){var n=CALCS.filter(function(c){return c.g===t[0]}).length;
     return'<button class="card item" data-t="'+t[2]+'" style="--ga:var(--c-'+t[0]+');--gt:var(--t-'+t[0]+');--gl:var(--l-'+t[0]+')"><b>'+esc(t[1])+"</b><span>"+esc(GD[t[0]])+" · "+n+" calculator"+(n===1?"":"s")+"</span></button>"}).join("")+
-  '</div>'+foot();
+  "</div>"+navHtml()+foot();
   main.querySelectorAll(".item").forEach(function(b){b.onclick=function(){location.hash=b.dataset.t}});
+  main.querySelectorAll("[data-nav]").forEach(function(b){b.onclick=function(){if(b.dataset.nav==="home")location.hash="";else goPrev()}});
 }
 function home(g){
   document.title=GN[g]+" · PharmCalc";main.setAttribute("data-g",g);
   main.innerHTML='<button class="back" id="bk">← All categories</button><h1>'+esc(GN[g])+'</h1><p class="sub">'+esc(GD[g])+"</p>"+tabsHtml(g)+'<div class="grid">'+
-  CALCS.filter(function(c){return c.g===g}).map(function(c){return'<button class="card item" data-id="'+c.id+'"><b>'+esc(c.name)+"</b><span>"+esc(c.desc)+"</span></button>"}).join("")+
-  '</div>'+foot();
+  CALCS.filter(function(c){return c.g===g}).map(rowHtml).join("")+
+  "</div>"+navHtml()+foot();
   $("bk").onclick=function(){location.hash=""};
-  main.querySelectorAll(".item").forEach(function(b){b.onclick=function(){location.hash=b.dataset.id}});
+  bindRows();
   main.querySelectorAll(".tab").forEach(function(b){b.onclick=function(){location.hash=b.dataset.t}});
 }
 
 function show(c){
   document.title=c.name+" · PharmCalc";main.setAttribute("data-g",c.g);
-  var h='<button class="back" id="bk">← All calculators</button><span class="pill">'+esc(GN[c.g])+'</span><div class="card cc"><h2>'+esc(c.name)+'</h2><p class="sub" style="margin:0">'+esc(c.desc)+"</p>";
+  var h='<button class="back" id="bk">← '+esc(GN[c.g])+'</button><span class="pill">'+esc(GN[c.g])+'</span><div class="card cc"><div class="itemrow"><h2 style="flex:1">'+esc(c.name)+"</h2>"+starHtml(c.id)+'</div><p class="sub" style="margin:0">'+esc(c.desc)+"</p>";
   c.fields.forEach(function(f){
     h+='<div id="w_'+f.k+'"><label for="f_'+f.k+'">'+esc(f.l)+'</label><div class="row">';
     if(f.sel||f.opts)h+='<select id="f_'+f.k+'">'+optHtml(f.sel||f.opts(function(k){return gv(c,k)}))+"</select>";
@@ -358,13 +389,14 @@ function show(c){
       if(f.units)h+='<select id="u_'+f.k+'" aria-label="Unit">'+f.units.map(function(o){return"<option>"+o+"</option>"}).join("")+"</select>"}
     h+="</div></div>"});
   h+='<div class="acts"><button class="b" id="calc">Calculate</button><button class="b o" id="rst">Reset</button></div><div id="err" class="err" role="alert"></div></div><div id="out"></div>'+
-  '<div class="warn"><b>Disclaimer:</b> Educational and informational use only. Not a substitute for professional clinical judgment.</div><div class="card"><h2>References</h2>'+refList(c.refs)+"</div>";
+  '<div class="warn"><b>Disclaimer:</b> Educational and informational use only. Not a substitute for professional clinical judgment.</div><div class="card"><h2>References</h2>'+refList(c.refs)+"</div>"+navHtml();
   main.innerHTML=h;
   c.fields.forEach(function(f){if(f.def!==undefined){var e=$("f_"+f.k);if(e)e.value=f.def}});
   var sync=function(){var g=function(k){return gv(c,k)};c.fields.forEach(function(f){if(!f.opts)return;var e=$("f_"+f.k),p=e.value;e.innerHTML=optHtml(f.opts(g));for(var i=0;i<e.options.length;i++)if(e.options[i].value===p){e.value=p;break}});c.fields.forEach(function(f){if(f.show)$("w_"+f.k).style.display=f.show(g)?"":"none"})};
   c.fields.forEach(function(f){if(f.sel||f.opts){$("f_"+f.k).addEventListener("change",sync)}});
   sync();
-  $("bk").onclick=function(){location.hash={clin:"",conv:"conversions",flu:"iv",ped:"pediatrics"}[c.g]};
+  $("bk").onclick=function(){location.hash=(GRP.filter(function(t){return t[0]===c.g})[0]||["","",""])[2]};
+  bindRows();
   $("rst").onclick=function(){show(c)};
   $("calc").onclick=function(){
     var v={},err=$("err");err.textContent="";$("out").innerHTML="";
@@ -386,7 +418,9 @@ function show(c){
 
 function route(){
   var id=location.hash.replace("#",""),c=CALCS.filter(function(x){return x.id===id})[0];
-  if(c)show(c);else if(GHASH[id])home(GHASH[id]);else landing();window.scrollTo(0,0);
+  if(id!==CUR){PREV=CUR;CUR=id}
+  if(c)show(c);else if(GHASH[id])home(GHASH[id]);else if(id==="favorites")favlist();else{CUR="";landing()}
+  window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",function(){if(!document.body.classList.contains("locked"))route()});
 lock();

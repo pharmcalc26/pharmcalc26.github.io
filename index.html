@@ -59,6 +59,13 @@ main[data-g=neon]{--ga:var(--c-neon);--gt:var(--t-neon);--gl:var(--l-neon)}
 .tab[data-c=conv]{--tc:var(--c-conv);--tt:var(--t-conv)}
 .tab[data-c=ped]{--tc:var(--c-ped);--tt:var(--t-ped)}
 .tab[data-c=neon]{--tc:var(--c-neon);--tt:var(--t-neon)}
+.itemrow{display:flex;gap:8px;align-items:center}
+.pick{flex:1;min-width:0;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.star{flex:none;background:none;border:1px solid transparent;border-radius:10px;cursor:pointer;font-size:1.3rem;line-height:1;color:var(--mute);min-width:44px;min-height:44px}
+.star[aria-pressed=true]{color:var(--ga,var(--pri))}
+.star:hover,.star:focus-visible{border-color:var(--gl,var(--line))}
+.nav{display:flex;gap:10px;margin:18px 0 4px}
+.nav .b{flex:1}
 .tabs{display:grid;grid-template-columns:repeat(2,1fr);overflow:visible;border:0;gap:8px}
 .tab{white-space:normal;border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;line-height:1.25}
 .tab[aria-selected=true]{color:var(--tc);border-color:var(--tc);box-shadow:inset 0 0 0 1px var(--tc);background:var(--tt)}
