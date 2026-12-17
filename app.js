@@ -248,14 +248,14 @@ var NEWC=[
  fields:[{k:"mode",l:"Conversion",sel:[["g2m","Drops/min → mL/hr"],["m2g","mL/hr → drops/min"]]},{k:"gpm",l:"Drops per minute (gtts/min)",chk:lim(1,300,"gtts/min",null,"Drip rate"),show:function(g){return g("mode")==="g2m"}},{k:"mlh",l:"Rate (mL/hr)",chk:lim(0.1,2000,"mL/hr",null,"Rate"),show:function(g){return g("mode")==="m2g"}},{k:"df",l:"Drop factor (gtts/mL, e.g., 10, 15, 20, 60)",chk:lim(5,100,"gtts/mL",null,"Drop factor")}],
  run:function(v){if(v.mode==="g2m")return{rows:[["Rate",r2(v.gpm.n/v.df.n*60)+" mL/hr"]],note:"mL/hr = (gtts/min ÷ drop factor) × 60."};
   return{rows:[["Drip rate",r2(v.mlh.n*v.df.n/60)+" gtts/min"]],note:"gtts/min = (mL/hr × drop factor) ÷ 60."}}},
-{id:"hba1c",g:"flu",name:"HbA1c Converter",desc:"HbA1c and estimated average glucose (eAG)",refs:["nat"],
+{id:"hba1c",g:"clin",name:"HbA1c Converter",desc:"HbA1c and estimated average glucose (eAG)",refs:["nat"],
  fields:[{k:"mode",l:"Conversion",sel:[["a2e","HbA1c → eAG"],["e2a","eAG → HbA1c"]]},{k:"a1c",l:"HbA1c (%)",step:"0.1",show:function(g){return g("mode")==="a2e"}},{k:"eag",l:"Estimated average glucose",units:["mg/dL","mmol/L"],step:"0.1",show:function(g){return g("mode")==="e2a"}}],
  run:function(v){if(v.mode==="a2e"){if(v.a1c.n<4||v.a1c.n>14)throw new Error("Please enter a valid HbA1c value (4-14%).");var mg=Math.round((28.7*v.a1c.n-46.7)*10)/10;
    return{rows:[["eAG",mg+" mg/dL"],["eAG",(Math.round(mg/18*10)/10)+" mmol/L"]],note:"eAG (mg/dL) = 28.7 × HbA1c − 46.7. The estimate may not match individual glucose readings and is less reliable with conditions that alter red blood cell turnover."}}
   var m=v.eag.u==="mmol/L"?v.eag.n*18:v.eag.n;return{rows:[["HbA1c",(Math.round((m+46.7)/28.7*10)/10)+" %"]],note:"HbA1c = (eAG in mg/dL + 46.7) ÷ 28.7."}}}
 ];
 CALCS=CALCS.concat(NEWC);
-["map","drip"].forEach(function(i){CALCS.filter(function(c){return c.id===i})[0].g="flu"});
+["drip"].forEach(function(i){CALCS.filter(function(c){return c.id===i})[0].g="flu"});
 
 var PNOTE="Verify every dose against current product labeling and your institution’s pediatric reference. Infants under about 3 months with fever need medical evaluation, and these calculators do not replace prescriber direction.";
 function peds(id,name,desc,ind,concs,max,maxMsg,extra,refs,minm,minMsg,dmax){
@@ -308,7 +308,7 @@ peds("ibuped","Ibuprofen (Pediatric)","Weight-based dose and liquid volumes",{fe
  run:function(v){var g=0.413*toIn(v.ht)*2.54/toMg(v.scr),y=v.yr.n;return{rows:[["eGFR (bedside Schwartz)",(Math.round(g*10)/10)+" mL/min/1.73 m²"]],warn:y>0&&(y<1||y>16)?"The bedside Schwartz equation was developed in children aged about 1 to 16 years, so treat a result outside that range with caution.":"",note:"eGFR = 0.413 × height (cm) ÷ serum creatinine (mg/dL). Developed in children aged about 1 to 16 years with chronic kidney disease; it is not validated in neonates, young infants or acute kidney injury."}}}
 ];
 CALCS=CALCS.concat(NEWP);
-var ORD=["fluids","drip","gtts","hba1c","map","crcl","vanc","ibw","ca","amino","gfr","anc","apap","apapped","ibuped","neo","mgkg","bsa","schwartz"];
+var ORD=["fluids","drip","gtts","crcl","vanc","ibw","ca","amino","gfr","anc","map","hba1c","apap","apapped","ibuped","neo","mgkg","bsa","schwartz"];
 CALCS.sort(function(a,b){var x=ORD.indexOf(a.id),y=ORD.indexOf(b.id);return(x<0?99:x)-(y<0?99:y)});
 
 
@@ -319,8 +319,8 @@ function gv(c,k){var e=$("f_"+k);if(e)return e.value;var f=c.fields.filter(funct
 function refList(ids){return '<ol class="refs">'+ids.map(function(i){return"<li>"+esc(R[i])+"</li>"}).join("")+"</ol>"}
 
 var GN={clin:"Clinical",flu:"IV Fluids & Conversions",conv:"Drug Conversions",ped:"Pediatrics"};
-var GD={clin:"Renal function, vancomycin and aminoglycoside dosing, body weight, corrected calcium, ANC and acetaminophen overdose",
-flu:"Maintenance fluids, drip rates, drops to mL/hr, mean arterial pressure and HbA1c",
+var GD={clin:"Renal function, vancomycin and aminoglycoside dosing, body weight, corrected calcium, ANC, blood pressure, HbA1c and acetaminophen overdose",
+flu:"Maintenance fluid rates, bolus volumes, infusion drip rates and drops to mL/hr",
 conv:"Equivalent doses within a drug class, and opioid morphine milligram equivalents",
 ped:"Weight-based pediatric and neonatal dosing, body surface area and pediatric eGFR"};
 var GRP=[["clin","Clinical","clinical"],["flu","IV Fluids & Conversions","iv"],["conv","Drug Conversions","conversions"],["ped","Pediatrics","pediatrics"]];
