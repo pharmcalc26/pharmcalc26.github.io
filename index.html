@@ -7,6 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'none'; connect-src 'self' https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com; frame-ancestors 'self' https://*.pinet.com https://*.minepi.com">
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="theme.js"></script>
 <style>
 :root{--bg:#f6f8fb;--card:#fff;--ink:#14213d;--mute:#5b6577;--line:#d9e0ea;--pri:#1d4ed8;--priT:#fff;--warnBg:#fff7e0;--warnLn:#e8c25a;--warnT:#6b4a00;--ok:#15803d;--bad:#b91c1c;--mid:#b45309;--on:#fff;--c-clin:#1d4ed8;--t-clin:#eaf0ff;--l-clin:#bcd0ff;--c-flu:#c2410c;--t-flu:#fff1e6;--l-flu:#f6c7a0;--c-conv:#15803d;--t-conv:#e9f8ee;--l-conv:#a9dfbc;--c-ped:#be185d;--t-ped:#fdeaf3;--l-ped:#f5b5d3;--c-neon:#0f766e;--t-neon:#e2f6f3;--l-neon:#9cded5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1624;--card:#18223a;--ink:#e8edf7;--mute:#9aa6bd;--line:#2c3a58;--pri:#6d9bff;--priT:#0b1220;--warnBg:#2b2410;--warnLn:#7a6320;--warnT:#f3d98a;--ok:#4ade80;--bad:#f87171;--mid:#fbbf24;--on:#0b1220;--c-clin:#8fb0ff;--t-clin:#1a2646;--l-clin:#33509a;--c-flu:#fb923c;--t-flu:#33210f;--l-flu:#7a4a1c;--c-conv:#4ade80;--t-conv:#12301f;--l-conv:#276244;--c-ped:#f472b6;--t-ped:#3a1628;--l-ped:#82305a;--c-neon:#5eead4;--t-neon:#0e2f2b;--l-neon:#2d7068;color-scheme:dark}}
@@ -66,6 +67,7 @@ main[data-g=neon]{--ga:var(--c-neon);--gt:var(--t-neon);--gl:var(--l-neon)}
 .star:hover,.star:focus-visible{border-color:var(--gl,var(--line))}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:10px;justify-content:center;margin:0;padding:10px 16px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
 .nav .b{flex:1 1 0;max-width:260px}
+.nav .themeb{flex:0 0 auto;max-width:none;white-space:nowrap;padding:12px 12px}
 main{padding-bottom:104px}
 .tabs{display:grid;grid-template-columns:repeat(2,1fr);overflow:visible;border:0;gap:8px}
 .tab{white-space:normal;border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;line-height:1.25}

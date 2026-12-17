@@ -327,6 +327,19 @@ neon:"Delivery-room and NICU doses by weight, including dextrose, vitamin K, ant
 var GRP=[["clin","Clinical","clinical"],["flu","IV Fluids & Conversions","iv"],["conv","Drug Conversions","conversions"],["ped","Pediatrics","pediatrics"],["neon","Neonatal","neonatal"]];
 var GHASH={clinical:"clin",iv:"flu",conversions:"conv",pediatrics:"ped",neonatal:"neon"};
 var CUR=null,PREV=null;
+var TKEY="pharmcalc_theme_v1",TMODES=["auto","light","dark"],
+  TLAB={auto:"\u25D0 Auto",light:"\u2600 Light",dark:"\u263E Dark"},
+  TNAME={auto:"following the device",light:"light",dark:"dark"};
+function theme(){try{var t=localStorage.getItem(TKEY);return t==="dark"||t==="light"?t:"auto"}catch(e){return "auto"}}
+function nextTheme(t){return TMODES[(TMODES.indexOf(t)+1)%TMODES.length]}
+function applyTheme(t){if(t==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",t)}
+function setTheme(t){try{if(t==="auto")localStorage.removeItem(TKEY);else localStorage.setItem(TKEY,t)}catch(e){}applyTheme(t)}
+function themeLabel(t){return"Theme: "+TNAME[t]+". Press for "+TNAME[nextTheme(t)]+"."}
+function themeHtml(){var t=theme();
+  return'<button class="b o themeb" type="button" data-nav="theme" aria-label="'+themeLabel(t)+'" title="'+themeLabel(t)+'">'+TLAB[t]+"</button>"}
+function cycleTheme(){var t=nextTheme(theme());setTheme(t);
+  var b=main.querySelector('[data-nav="theme"]');
+  if(b){b.textContent=TLAB[t];b.setAttribute("aria-label",themeLabel(t));b.title=themeLabel(t)}}
 var FKEY="pharmcalc_favorites_v1";
 function favs(){try{var a=JSON.parse(localStorage.getItem(FKEY));return Array.isArray(a)?a.filter(function(id){return CALCS.some(function(c){return c.id===id})}):[]}catch(e){return []}}
 function setFavs(a){try{localStorage.setItem(FKEY,JSON.stringify(a))}catch(e){}}
@@ -334,7 +347,9 @@ function toggleFav(id){var a=favs(),i=a.indexOf(id);if(i<0)a.push(id);else a.spl
 function starHtml(id){var on=favs().indexOf(id)>=0,l=on?"Remove from favorites":"Add to favorites";
   return'<button class="star" type="button" data-fav="'+id+'" aria-pressed="'+on+'" aria-label="'+l+'" title="'+l+'">'+(on?"\u2605":"\u2606")+"</button>"}
 function rowHtml(c){return'<div class="card item itemrow"><button class="pick" type="button" data-id="'+c.id+'"><b>'+esc(c.name)+"</b><span>"+esc(c.desc)+"</span></button>"+starHtml(c.id)+"</div>"}
-function navHtml(){return'<nav class="nav" aria-label="Page navigation"><button class="b o" type="button" data-nav="home">Home</button><button class="b o" type="button" data-nav="prev">Previous page</button></nav>'}
+function navHtml(){return'<nav class="nav" aria-label="Page navigation"><button class="b o" type="button" data-nav="home">Home</button><button class="b o" type="button" data-nav="prev">Previous page</button>'+themeHtml()+"</nav>"}
+function bindNav(){main.querySelectorAll("[data-nav]").forEach(function(b){b.onclick=function(){
+  var w=b.dataset.nav;if(w==="home")location.hash="";else if(w==="theme")cycleTheme();else goPrev()}})}
 function goPrev(){location.hash=PREV||""}
 function bindRows(){
   main.querySelectorAll(".pick").forEach(function(b){b.onclick=function(){location.hash=b.dataset.id}});
@@ -342,7 +357,7 @@ function bindRows(){
     var on=toggleFav(b.dataset.fav),l=on?"Remove from favorites":"Add to favorites";
     if(CUR==="favorites"&&!on)return favlist();
     b.setAttribute("aria-pressed",on);b.setAttribute("aria-label",l);b.title=l;b.textContent=on?"\u2605":"\u2606"}});
-  main.querySelectorAll("[data-nav]").forEach(function(b){b.onclick=function(){if(b.dataset.nav==="home")location.hash="";else goPrev()}});
+  bindNav();
 }
 function favlist(){
   document.title="Favorites \u00b7 PharmCalc";main.removeAttribute("data-g");
@@ -367,7 +382,7 @@ function landing(){
     return'<button class="card item" data-t="'+t[2]+'" style="--ga:var(--c-'+t[0]+');--gt:var(--t-'+t[0]+');--gl:var(--l-'+t[0]+')"><b>'+esc(t[1])+"</b><span>"+esc(GD[t[0]])+" · "+n+" calculator"+(n===1?"":"s")+"</span></button>"}).join("")+
   "</div>"+navHtml()+foot();
   main.querySelectorAll(".item").forEach(function(b){b.onclick=function(){location.hash=b.dataset.t}});
-  main.querySelectorAll("[data-nav]").forEach(function(b){b.onclick=function(){if(b.dataset.nav==="home")location.hash="";else goPrev()}});
+  bindNav();
 }
 function home(g){
   document.title=GN[g]+" · PharmCalc";main.setAttribute("data-g",g);
@@ -423,5 +438,6 @@ function route(){
   window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",function(){if(!document.body.classList.contains("locked"))route()});
+applyTheme(theme());
 lock();
 if(acked()){unlock()}
