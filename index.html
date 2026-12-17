@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PharmCalc</title>
+<meta name="claude:search" content="PharmCalc is a set of clinical calculators for pharmacists and nurses, shown in tabs: clinical dosing, IV fluids, drug conversions and pediatrics. It covers creatinine clearance, AUC-guided vancomycin and aminoglycoside dosing, acetaminophen overdose, statin, ACE inhibitor, ARB, benzodiazepine, steroid and opioid MME conversions, and weight-based pediatric and neonatal doses. A required disclaimer must be accepted first, inputs are range-checked, and each calculator lists professional references. Similar to Medscape or MDCalc style tools.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'none'; connect-src 'self' https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com; frame-ancestors 'self' https://*.pinet.com https://*.minepi.com">
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#14213d;--mute:#5b6577;--line:#d9e0ea;--pri:#1d4ed8;--priT:#fff;--warnBg:#fff7e0;--warnLn:#e8c25a;--warnT:#6b4a00;--ok:#15803d;--bad:#b91c1c;--mid:#b45309;--on:#fff;--c-clin:#1d4ed8;--t-clin:#eaf0ff;--l-clin:#bcd0ff;--c-flu:#c2410c;--t-flu:#fff1e6;--l-flu:#f6c7a0;--c-conv:#15803d;--t-conv:#e9f8ee;--l-conv:#a9dfbc;--c-ped:#be185d;--t-ped:#fdeaf3;--l-ped:#f5b5d3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1624;--card:#18223a;--ink:#e8edf7;--mute:#9aa6bd;--line:#2c3a58;--pri:#6d9bff;--priT:#0b1220;--warnBg:#2b2410;--warnLn:#7a6320;--warnT:#f3d98a;--ok:#4ade80;--bad:#f87171;--mid:#fbbf24;--on:#0b1220;--c-clin:#8fb0ff;--t-clin:#1a2646;--l-clin:#33509a;--c-flu:#fb923c;--t-flu:#33210f;--l-flu:#7a4a1c;--c-conv:#4ade80;--t-conv:#12301f;--l-conv:#276244;--c-ped:#f472b6;--t-ped:#3a1628;--l-ped:#82305a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1624;--card:#18223a;--ink:#e8edf7;--mute:#9aa6bd;--line:#2c3a58;--pri:#6d9bff;--priT:#0b1220;--warnBg:#2b2410;--warnLn:#7a6320;--warnT:#f3d98a;--ok:#4ade80;--bad:#f87171;--mid:#fbbf24;--on:#0b1220;--c-clin:#8fb0ff;--t-clin:#1a2646;--l-clin:#33509a;--c-flu:#fb923c;--t-flu:#33210f;--l-flu:#7a4a1c;--c-conv:#4ade80;--t-conv:#12301f;--l-conv:#276244;--c-ped:#f472b6;--t-ped:#3a1628;--l-ped:#82305a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{margin:8px 0 2px;font-size:2rem}h2{font-size:1.25rem;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.grid{display:grid;gap:12px}
+.item{cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit}
+.item:hover,.item:focus-visible{border-color:var(--pri)}
+.item b{display:block}.item span{color:var(--mute);font-size:.9rem}
+label{display:block;font-weight:600;margin:12px 0 4px}
+.row{display:flex;gap:8px}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+input{flex:1}
+button.b{font:inherit;font-weight:600;border:0;border-radius:8px;padding:12px 16px;background:var(--pri);color:var(--priT);cursor:pointer}
+button.b:disabled{opacity:.45;cursor:not-allowed}
+button.o{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.back{background:none;border:0;color:var(--pri);font:inherit;cursor:pointer;padding:0;margin-bottom:8px}
+.acts{display:flex;gap:10px;margin-top:16px}.acts .b:first-child{flex:1}
+.res{border-color:var(--pri)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border:0}.kv span{color:var(--mute)}.kv b{text-align:right}
+.err{color:var(--bad);margin-top:10px;font-weight:600}
+.warn{background:var(--warnBg);border:1px solid var(--warnLn);color:var(--warnT);border-radius:10px;padding:12px;font-size:.9rem;margin:12px 0}
+.refs{font-size:.88rem;color:var(--mute)}.refs li{margin-bottom:6px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.mid{color:var(--mid)}
+#gate{position:fixed;inset:0;background:rgba(5,10,20,.78);z-index:10;display:flex;align-items:center;justify-content:center;padding:16px}
+#gate .card{max-width:640px;max-height:92vh;overflow:auto;margin:0}
+#gate ul{padding-left:20px;margin:6px 0}#gate p{margin:8px 0}
+.agree{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-weight:600;cursor:pointer}
+.agree input{flex:none;width:20px;height:20px;margin-top:3px}
+.locked #app{visibility:hidden}
+.tabs{display:flex;overflow-x:auto;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line)}
+.tab{white-space:nowrap;font:inherit;font-weight:600;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);padding:10px 14px;cursor:pointer}
+
+
+main[data-g=clin]{--ga:var(--c-clin);--gt:var(--t-clin);--gl:var(--l-clin)}
+main[data-g=flu]{--ga:var(--c-flu);--gt:var(--t-flu);--gl:var(--l-flu)}
+main[data-g=conv]{--ga:var(--c-conv);--gt:var(--t-conv);--gl:var(--l-conv)}
+main[data-g=ped]{--ga:var(--c-ped);--gt:var(--t-ped);--gl:var(--l-ped)}
+.tab::before{content:"";display:inline-block;width:.6em;height:.6em;border-radius:50%;margin-right:.45em;background:var(--tc)}
+.tab[data-c=clin]{--tc:var(--c-clin);--tt:var(--t-clin)}
+.tab[data-c=flu]{--tc:var(--c-flu);--tt:var(--t-flu)}
+.tab[data-c=conv]{--tc:var(--c-conv);--tt:var(--t-conv)}
+.tab[data-c=ped]{--tc:var(--c-ped);--tt:var(--t-ped)}
+.tabs{display:grid;grid-template-columns:repeat(2,1fr);overflow:visible;border:0;gap:8px}
+.tab{white-space:normal;border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;line-height:1.25}
+.tab[aria-selected=true]{color:var(--tc);border-color:var(--tc);box-shadow:inset 0 0 0 1px var(--tc);background:var(--tt)}
+.item{border-left:6px solid var(--ga,var(--line));background:var(--gt,var(--card))}
+.item:hover,.item:focus-visible{border-color:var(--gl,var(--pri));border-left-color:var(--ga,var(--pri))}
+.pill{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 10px;border-radius:999px;margin:0 0 8px;background:var(--gt);color:var(--ga);border:1px solid var(--gl)}
+.back{display:block;color:var(--ga,var(--pri))}
+.card.cc{border-top:5px solid var(--ga)}
+.res{border-color:var(--ga,var(--pri))}
+.res h2{color:var(--ga)}
+main button.b{background:var(--ga,var(--pri));color:var(--on)}
+main button.b.o{background:transparent;color:var(--ink)}
+</style>
+</head>
+<body class="locked">
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gt">
+<div class="card">
+<h2 id="gt">Important Legal Disclaimer</h2>
+<p><b>You must read and accept this disclaimer to use PharmCalc.</b></p>
+<div class="warn" style="margin-top:0">
+<p><b>Educational tool, not a medical device.</b> PharmCalc is intended to assist healthcare professionals with clinical calculations for informational and educational purposes only. It is not a substitute for professional clinical judgment, and it is not intended to diagnose, treat or prescribe.</p>
+<p><b>No warranty.</b> Errors may occur. No warranty is made as to the accuracy, completeness or reliability of any result. Several tools here use simplified population estimates. You are responsible for independently verifying every calculation against primary sources and your institution’s protocols.</p>
+<p><b>Clinical responsibility.</b> The user is solely responsible for:</p>
+<ul><li>verifying all patient parameters (weight, age, renal function, etc.)</li><li>judging whether any result is appropriate for the patient</li><li>considering patient-specific factors and contraindications</li><li>obtaining and interpreting drug levels when indicated</li><li>adjusting therapy based on clinical response and monitoring</li></ul>
+<p><b>Limitation of liability.</b> To the fullest extent permitted by law, the developers and any affiliated parties are not liable for errors, omissions or any consequences arising from use of this application.</p>
+</div>
+<label class="agree"><input type="checkbox" id="ag"><span>I am a healthcare professional or trainee, I have read and understood this disclaimer, and I agree to use PharmCalc responsibly.</span></label>
+<button class="b" id="go" disabled style="width:100%">Accept and Continue</button>
+<p class="refs" style="text-align:center">Without acceptance, the calculators cannot be accessed.</p>
+</div>
+</div>
+
+<div id="app"><main id="main"></main></div>
+
+<script src="app.js"></script>
+<script src="pi-auth.js"></script>
+</body>
+</html>
