@@ -319,14 +319,30 @@ function gv(c,k){var e=$("f_"+k);if(e)return e.value;var f=c.fields.filter(funct
 function refList(ids){return '<ol class="refs">'+ids.map(function(i){return"<li>"+esc(R[i])+"</li>"}).join("")+"</ol>"}
 
 var GN={clin:"Clinical",flu:"IV Fluids & Conversions",conv:"Drug Conversions",ped:"Pediatrics"};
+var GD={clin:"Renal function, vancomycin and aminoglycoside dosing, body weight, corrected calcium, ANC and acetaminophen overdose",
+flu:"Maintenance fluids, drip rates, drops to mL/hr, mean arterial pressure and HbA1c",
+conv:"Equivalent doses within a drug class, and opioid morphine milligram equivalents",
+ped:"Weight-based pediatric and neonatal dosing, body surface area and pediatric eGFR"};
+var GRP=[["clin","Clinical","clinical"],["flu","IV Fluids & Conversions","iv"],["conv","Drug Conversions","conversions"],["ped","Pediatrics","pediatrics"]];
+var GHASH={clinical:"clin",iv:"flu",conversions:"conv",pediatrics:"ped"};
+function foot(){return '<div class="warn">For educational use by healthcare professionals. Not a substitute for clinical judgment. Verify all results.<br>Version 2.1 · formulas and dose tables last reviewed 17 December 2026.</div>'+
+  '<div class="card"><h2>References</h2>'+refList(Object.keys(R))+"</div>"}
+function tabsHtml(g){return'<div class="tabs" role="tablist">'+
+  GRP.map(function(t){return'<button class="tab" role="tab" aria-selected="'+(t[0]===g)+'" data-t="'+t[2]+'" data-c="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>"}
+function landing(){
+  document.title="PharmCalc";main.removeAttribute("data-g");
+  main.innerHTML='<h1>PharmCalc</h1><p class="sub">Clinical calculators for pharmacists and nurses. Choose a category to see its calculators.</p><div class="grid">'+
+  GRP.map(function(t){var n=CALCS.filter(function(c){return c.g===t[0]}).length;
+    return'<button class="card item" data-t="'+t[2]+'" style="--ga:var(--c-'+t[0]+');--gt:var(--t-'+t[0]+');--gl:var(--l-'+t[0]+')"><b>'+esc(t[1])+"</b><span>"+esc(GD[t[0]])+" · "+n+" calculators</span></button>"}).join("")+
+  '</div>'+foot();
+  main.querySelectorAll(".item").forEach(function(b){b.onclick=function(){location.hash=b.dataset.t}});
+}
 function home(g){
-  document.title="PharmCalc";main.setAttribute("data-g",g);
-  var G=[["clin","Clinical","clinical"],["flu","IV Fluids & Conversions","iv"],["conv","Drug Conversions","conversions"],["ped","Pediatrics","pediatrics"]];
-  main.innerHTML='<h1>PharmCalc</h1><p class="sub">Clinical calculators for pharmacists and nurses</p><div class="tabs" role="tablist">'+
-  G.map(function(t){return'<button class="tab" role="tab" aria-selected="'+(t[0]===g)+'" data-t="'+t[2]+'" data-c="'+t[0]+'">'+t[1]+"</button>"}).join("")+'</div><div class="grid">'+
+  document.title=GN[g]+" · PharmCalc";main.setAttribute("data-g",g);
+  main.innerHTML='<button class="back" id="bk">← All categories</button><h1>'+esc(GN[g])+'</h1><p class="sub">'+esc(GD[g])+"</p>"+tabsHtml(g)+'<div class="grid">'+
   CALCS.filter(function(c){return c.g===g}).map(function(c){return'<button class="card item" data-id="'+c.id+'"><b>'+esc(c.name)+"</b><span>"+esc(c.desc)+"</span></button>"}).join("")+
-  '</div><div class="warn">For educational use by healthcare professionals. Not a substitute for clinical judgment. Verify all results.<br>Version 2.0 · formulas and dose tables last reviewed 17 December 2026.</div>'+
-  '<div class="card"><h2>References</h2>'+refList(Object.keys(R))+"</div>";
+  '</div>'+foot();
+  $("bk").onclick=function(){location.hash=""};
   main.querySelectorAll(".item").forEach(function(b){b.onclick=function(){location.hash=b.dataset.id}});
   main.querySelectorAll(".tab").forEach(function(b){b.onclick=function(){location.hash=b.dataset.t}});
 }
@@ -369,7 +385,7 @@ function show(c){
 
 function route(){
   var id=location.hash.replace("#",""),c=CALCS.filter(function(x){return x.id===id})[0];
-  if(c)show(c);else home(id==="conversions"?"conv":id==="iv"?"flu":id==="pediatrics"?"ped":"clin");window.scrollTo(0,0);
+  if(c)show(c);else if(GHASH[id])home(GHASH[id]);else landing();window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",function(){if(!document.body.classList.contains("locked"))route()});
 lock();
