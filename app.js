@@ -276,7 +276,7 @@ function peds(id,name,desc,ind,concs,max,maxMsg,extra,refs,minm,minMsg,dmax){
 var NEWP=[
 peds("apapped","Acetaminophen (Pediatric)","Weight-based dose and liquid volumes",{fever:[10,15,"Fever reduction"],pain:[10,15,"Mild to moderate pain"],postop:[15,15,"Post-operative pain"]},[["160 mg/5 mL",32],["500 mg/15 mL",33.33]],1000,"Confirm the single-dose maximum in your reference.","Doses are per administration, typically every 4-6 hours as labeled, with no more than 5 doses in 24 hours. A 500 mg/5 mL concentration is deliberately not offered: it is not a standard pediatric liquid and is easily confused with 160 mg/5 mL products.",["ped","aap","lab"],3,"Under 3 months of age, acetaminophen should be given only on a clinician’s direction, and fever in this age group needs medical evaluation.",[75,4000]),
 peds("ibuped","Ibuprofen (Pediatric)","Weight-based dose and liquid volumes",{fever:[5,10,"Fever reduction"],pain:[5,10,"Mild to moderate pain"],inflam:[10,10,"Anti-inflammatory"]},[["100 mg/5 mL",20],["50 mg/1.25 mL",40]],400,"Confirm the single-dose maximum in your reference.","Doses are per administration, typically every 6-8 hours. Use caution with dehydration, reduced kidney function or a bleeding risk.",["ped","aap","lab"],6,"Ibuprofen is not generally recommended under 6 months of age; use acetaminophen or seek clinician direction.",[40,1200]),
-{id:"neo",g:"ped",name:"Neonatal Medications",desc:"Common NICU and delivery-room doses by weight",refs:["vitk","nrp","gel","ped","lab"],
+{id:"neo",g:"neon",name:"Neonatal Medications",desc:"Common NICU and delivery-room doses by weight",refs:["vitk","nrp","gel","ped","lab"],
  fields:[{k:"wt",l:"Weight",units:["kg","g"],step:"0.001",chk:lim(0.3,8,"kg",function(x){return x.u==="g"?x.n/1000:x.n},"Weight")},{k:"pa",l:"Postnatal age in days (optional)",opt:1,chk:lim(0,90,"days",null,"Postnatal age")}],
  run:function(v){var w=v.wt.u==="g"?v.wt.n/1000:v.wt.n,f1=function(x){return x.toFixed(1)},pa=v.pa.n;
   var amp=pa>0?(pa<=7?"Postnatal age 7 days or less":"Postnatal age over 7 days")+": 25 or 50 mg/kg per institutional protocol":"25 or 50 mg/kg per institutional protocol";
@@ -318,13 +318,14 @@ function optHtml(a){return a.map(function(o){var v=Array.isArray(o)?o[0]:o,l=Arr
 function gv(c,k){var e=$("f_"+k);if(e)return e.value;var f=c.fields.filter(function(x){return x.k===k})[0];if(f.def!==undefined)return f.def;var a=f.sel;return Array.isArray(a[0])?a[0][0]:a[0]}
 function refList(ids){return '<ol class="refs">'+ids.map(function(i){return"<li>"+esc(R[i])+"</li>"}).join("")+"</ol>"}
 
-var GN={clin:"Clinical",flu:"IV Fluids & Conversions",conv:"Drug Conversions",ped:"Pediatrics"};
+var GN={clin:"Clinical",flu:"IV Fluids & Conversions",conv:"Drug Conversions",ped:"Pediatrics",neon:"Neonatal"};
 var GD={clin:"Renal function, vancomycin and aminoglycoside dosing, body weight, corrected calcium, ANC, blood pressure, HbA1c and acetaminophen overdose",
 flu:"Maintenance fluid rates, bolus volumes, infusion drip rates and drops to mL/hr",
 conv:"Equivalent doses within a drug class, and opioid morphine milligram equivalents",
-ped:"Weight-based pediatric and neonatal dosing, body surface area and pediatric eGFR"};
-var GRP=[["clin","Clinical","clinical"],["flu","IV Fluids & Conversions","iv"],["conv","Drug Conversions","conversions"],["ped","Pediatrics","pediatrics"]];
-var GHASH={clinical:"clin",iv:"flu",conversions:"conv",pediatrics:"ped"};
+ped:"Weight-based pediatric dosing, body surface area and pediatric eGFR",
+neon:"Delivery-room and NICU doses by weight, including dextrose, vitamin K, antibiotics and surfactant"};
+var GRP=[["clin","Clinical","clinical"],["flu","IV Fluids & Conversions","iv"],["conv","Drug Conversions","conversions"],["ped","Pediatrics","pediatrics"],["neon","Neonatal","neonatal"]];
+var GHASH={clinical:"clin",iv:"flu",conversions:"conv",pediatrics:"ped",neonatal:"neon"};
 function foot(){return '<div class="warn">For educational use by healthcare professionals. Not a substitute for clinical judgment. Verify all results.<br>Version 2.1 · formulas and dose tables last reviewed 17 December 2026.</div>'+
   '<div class="card"><h2>References</h2>'+refList(Object.keys(R))+"</div>"}
 function tabsHtml(g){return'<div class="tabs" role="tablist">'+
@@ -333,7 +334,7 @@ function landing(){
   document.title="PharmCalc";main.removeAttribute("data-g");
   main.innerHTML='<h1>PharmCalc</h1><p class="sub">Clinical calculators for pharmacists and nurses. Choose a category to see its calculators.</p><div class="grid">'+
   GRP.map(function(t){var n=CALCS.filter(function(c){return c.g===t[0]}).length;
-    return'<button class="card item" data-t="'+t[2]+'" style="--ga:var(--c-'+t[0]+');--gt:var(--t-'+t[0]+');--gl:var(--l-'+t[0]+')"><b>'+esc(t[1])+"</b><span>"+esc(GD[t[0]])+" · "+n+" calculators</span></button>"}).join("")+
+    return'<button class="card item" data-t="'+t[2]+'" style="--ga:var(--c-'+t[0]+');--gt:var(--t-'+t[0]+');--gl:var(--l-'+t[0]+')"><b>'+esc(t[1])+"</b><span>"+esc(GD[t[0]])+" · "+n+" calculator"+(n===1?"":"s")+"</span></button>"}).join("")+
   '</div>'+foot();
   main.querySelectorAll(".item").forEach(function(b){b.onclick=function(){location.hash=b.dataset.t}});
 }

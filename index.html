@@ -8,9 +8,9 @@
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#f6f8fb;--card:#fff;--ink:#14213d;--mute:#5b6577;--line:#d9e0ea;--pri:#1d4ed8;--priT:#fff;--warnBg:#fff7e0;--warnLn:#e8c25a;--warnT:#6b4a00;--ok:#15803d;--bad:#b91c1c;--mid:#b45309;--on:#fff;--c-clin:#1d4ed8;--t-clin:#eaf0ff;--l-clin:#bcd0ff;--c-flu:#c2410c;--t-flu:#fff1e6;--l-flu:#f6c7a0;--c-conv:#15803d;--t-conv:#e9f8ee;--l-conv:#a9dfbc;--c-ped:#be185d;--t-ped:#fdeaf3;--l-ped:#f5b5d3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1624;--card:#18223a;--ink:#e8edf7;--mute:#9aa6bd;--line:#2c3a58;--pri:#6d9bff;--priT:#0b1220;--warnBg:#2b2410;--warnLn:#7a6320;--warnT:#f3d98a;--ok:#4ade80;--bad:#f87171;--mid:#fbbf24;--on:#0b1220;--c-clin:#8fb0ff;--t-clin:#1a2646;--l-clin:#33509a;--c-flu:#fb923c;--t-flu:#33210f;--l-flu:#7a4a1c;--c-conv:#4ade80;--t-conv:#12301f;--l-conv:#276244;--c-ped:#f472b6;--t-ped:#3a1628;--l-ped:#82305a;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f1624;--card:#18223a;--ink:#e8edf7;--mute:#9aa6bd;--line:#2c3a58;--pri:#6d9bff;--priT:#0b1220;--warnBg:#2b2410;--warnLn:#7a6320;--warnT:#f3d98a;--ok:#4ade80;--bad:#f87171;--mid:#fbbf24;--on:#0b1220;--c-clin:#8fb0ff;--t-clin:#1a2646;--l-clin:#33509a;--c-flu:#fb923c;--t-flu:#33210f;--l-flu:#7a4a1c;--c-conv:#4ade80;--t-conv:#12301f;--l-conv:#276244;--c-ped:#f472b6;--t-ped:#3a1628;--l-ped:#82305a;color-scheme:dark}
+:root{--bg:#f6f8fb;--card:#fff;--ink:#14213d;--mute:#5b6577;--line:#d9e0ea;--pri:#1d4ed8;--priT:#fff;--warnBg:#fff7e0;--warnLn:#e8c25a;--warnT:#6b4a00;--ok:#15803d;--bad:#b91c1c;--mid:#b45309;--on:#fff;--c-clin:#1d4ed8;--t-clin:#eaf0ff;--l-clin:#bcd0ff;--c-flu:#c2410c;--t-flu:#fff1e6;--l-flu:#f6c7a0;--c-conv:#15803d;--t-conv:#e9f8ee;--l-conv:#a9dfbc;--c-ped:#be185d;--t-ped:#fdeaf3;--l-ped:#f5b5d3;--c-neon:#0f766e;--t-neon:#e2f6f3;--l-neon:#9cded5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1624;--card:#18223a;--ink:#e8edf7;--mute:#9aa6bd;--line:#2c3a58;--pri:#6d9bff;--priT:#0b1220;--warnBg:#2b2410;--warnLn:#7a6320;--warnT:#f3d98a;--ok:#4ade80;--bad:#f87171;--mid:#fbbf24;--on:#0b1220;--c-clin:#8fb0ff;--t-clin:#1a2646;--l-clin:#33509a;--c-flu:#fb923c;--t-flu:#33210f;--l-flu:#7a4a1c;--c-conv:#4ade80;--t-conv:#12301f;--l-conv:#276244;--c-ped:#f472b6;--t-ped:#3a1628;--l-ped:#82305a;--c-neon:#5eead4;--t-neon:#0e2f2b;--l-neon:#2d7068;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1624;--card:#18223a;--ink:#e8edf7;--mute:#9aa6bd;--line:#2c3a58;--pri:#6d9bff;--priT:#0b1220;--warnBg:#2b2410;--warnLn:#7a6320;--warnT:#f3d98a;--ok:#4ade80;--bad:#f87171;--mid:#fbbf24;--on:#0b1220;--c-clin:#8fb0ff;--t-clin:#1a2646;--l-clin:#33509a;--c-flu:#fb923c;--t-flu:#33210f;--l-flu:#7a4a1c;--c-conv:#4ade80;--t-conv:#12301f;--l-conv:#276244;--c-ped:#f472b6;--t-ped:#3a1628;--l-ped:#82305a;--c-neon:#5eead4;--t-neon:#0e2f2b;--l-neon:#2d7068;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -52,11 +52,13 @@ main[data-g=clin]{--ga:var(--c-clin);--gt:var(--t-clin);--gl:var(--l-clin)}
 main[data-g=flu]{--ga:var(--c-flu);--gt:var(--t-flu);--gl:var(--l-flu)}
 main[data-g=conv]{--ga:var(--c-conv);--gt:var(--t-conv);--gl:var(--l-conv)}
 main[data-g=ped]{--ga:var(--c-ped);--gt:var(--t-ped);--gl:var(--l-ped)}
+main[data-g=neon]{--ga:var(--c-neon);--gt:var(--t-neon);--gl:var(--l-neon)}
 .tab::before{content:"";display:inline-block;width:.6em;height:.6em;border-radius:50%;margin-right:.45em;background:var(--tc)}
 .tab[data-c=clin]{--tc:var(--c-clin);--tt:var(--t-clin)}
 .tab[data-c=flu]{--tc:var(--c-flu);--tt:var(--t-flu)}
 .tab[data-c=conv]{--tc:var(--c-conv);--tt:var(--t-conv)}
 .tab[data-c=ped]{--tc:var(--c-ped);--tt:var(--t-ped)}
+.tab[data-c=neon]{--tc:var(--c-neon);--tt:var(--t-neon)}
 .tabs{display:grid;grid-template-columns:repeat(2,1fr);overflow:visible;border:0;gap:8px}
 .tab{white-space:normal;border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;line-height:1.25}
 .tab[aria-selected=true]{color:var(--tc);border-color:var(--tc);box-shadow:inset 0 0 0 1px var(--tc);background:var(--tt)}
