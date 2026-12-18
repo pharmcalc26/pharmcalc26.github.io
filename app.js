@@ -541,6 +541,112 @@ var NEWX=[
 ];
 CALCS=CALCS.concat(NEWX);
 CALCS.forEach(function(c){if(c.id==="ca")c.g="lyte"});
+/* ---- High-risk drug interaction screen (preview) ----
+   Each drug carries tags; each rule fires for every pair of selected drugs where one has tag a and the other tag b.
+   This is a curated screen of well-documented, high-harm combinations, not a complete interaction database. */
+R.cred="Woosley RL, Heise CW, Romero KA. QTdrugs List (known risk of torsades de pointes). AZCERT, Inc. www.crediblemeds.org (accessed December 2026).";
+R.boyer="Boyer EW, Shannon M. The serotonin syndrome. N Engl J Med. 2005;352(11):1112-1120.";
+R.fdaob="U.S. Food and Drug Administration. FDA Drug Safety Communication: FDA warns about serious risks and death when combining opioid pain or cough medicines with benzodiazepines; requires its strongest warning. August 31, 2016.";
+R.fdagb="U.S. Food and Drug Administration. FDA Drug Safety Communication: FDA warns about serious breathing problems with seizure and nerve pain medicines gabapentin and pregabalin when used with CNS depressants or in patients with lung problems. December 19, 2019.";
+R.fdaddi="U.S. Food and Drug Administration. Drug Development and Drug Interactions: Table of Substrates, Inhibitors and Inducers. Silver Spring, MD: FDA (current version).";
+R.holbw="Holbrook AM, Pereira JA, Labiris R, et al. Systematic overview of warfarin and its drug and food interactions. Arch Intern Med. 2005;165(10):1095-1106.";
+R.wigg="Wiggins BS, Saseen JJ, Page RL 2nd, et al. Recommendations for management of clinically significant drug-drug interactions with statins and select agents used in patients with cardiovascular disease: a scientific statement from the American Heart Association. Circulation. 2016;134(21):e468-e495.";
+R.lapi="Lapi F, Azoulay L, Yin H, Nessim SJ, Suissa S. Concurrent use of diuretics, angiotensin converting enzyme inhibitors, and angiotensin receptor blockers with non-steroidal anti-inflammatory drugs and risk of acute kidney injury: nested case-control study. BMJ. 2013;346:e8525.";
+
+var DX={
+"Alprazolam":"benzo","Clonazepam":"benzo","Diazepam":"benzo","Lorazepam":"benzo","Midazolam":"benzo s3sub","Zolpidem":"benzo",
+"Morphine":"opi","Hydromorphone":"opi","Oxycodone":"opi s3sub","Hydrocodone":"opi","Fentanyl":"opi sero s3sub","Methadone":"opi sero qt","Tramadol":"opi sero","Meperidine":"opi sero",
+"Gabapentin":"gaba","Pregabalin":"gaba",
+"Sertraline":"sero ssri","Fluoxetine":"sero ssri","Paroxetine":"sero ssri","Citalopram":"sero ssri qt","Escitalopram":"sero ssri qt","Fluvoxamine":"sero ssri tizx","Venlafaxine":"sero ssri","Duloxetine":"sero ssri",
+"Trazodone":"sero","Sumatriptan":"sero","Dextromethorphan":"sero","Lithium":"sero li",
+"Linezolid":"maoi","Phenelzine":"maoi","Selegiline":"maoi","Methylene blue":"maoi",
+"Warfarin":"ac warf","Apixaban":"ac doac3 indsub","Rivaroxaban":"ac doac3 indsub","Dabigatran":"ac pgpsub indsub","Edoxaban":"ac pgpsub indsub","Enoxaparin":"ac","Heparin":"ac",
+"Aspirin":"ap","Clopidogrel":"ap clop","Prasugrel":"ap","Ticagrelor":"ap s3sub",
+"Ibuprofen":"nsaid","Naproxen":"nsaid","Ketorolac":"nsaid","Celecoxib":"nsaid","Meloxicam":"nsaid","Diclofenac":"nsaid",
+"Amiodarone":"qt winc digup pgpi pgpo amio","Dronedarone":"qt digup pgpi pgpo","Sotalol":"qt","Dofetilide":"qt","Haloperidol":"qt","Droperidol":"qt","Chlorpromazine":"qt","Ondansetron":"qt","Hydroxychloroquine":"qt","Donepezil":"qt",
+"Azithromycin":"qt","Erythromycin":"qt m3i sxc","Clarithromycin":"qt s3i digup pgpi","Levofloxacin":"qt","Moxifloxacin":"qt","Ciprofloxacin":"qt tizx",
+"Fluconazole":"qt m3i winc","Ketoconazole":"s3i pgpi","Itraconazole":"s3i pgpi","Voriconazole":"s3i","Posaconazole":"s3i","Ritonavir (including nirmatrelvir-ritonavir)":"s3i pgpi",
+"Diltiazem":"m3i ccb3","Verapamil":"m3i ccb3 digup pgpi",
+"Rifampin":"ind","Carbamazepine":"ind","Phenytoin":"ind","St John\u2019s wort":"ind",
+"Simvastatin":"statin sx","Lovastatin":"statin sx","Atorvastatin":"statin atv","Rosuvastatin":"statin","Pravastatin":"statin","Gemfibrozil":"fib",
+"Tacrolimus":"s3sub indsub","Cyclosporine":"s3sub indsub pgpi pgpo sxc","Colchicine":"colch",
+"Digoxin":"dig",
+"Lisinopril":"raas acei hk","Enalapril":"raas acei hk","Ramipril":"raas acei hk","Losartan":"raas hk","Valsartan":"raas hk","Sacubitril-valsartan":"raas arni hk",
+"Spironolactone":"hk ksp diur","Eplerenone":"hk ksp","Amiloride":"hk ksp","Triamterene":"hk ksp","Potassium chloride":"hk kcl",
+"Sulfamethoxazole-trimethoprim":"hk tmp winc mtxup","Metronidazole":"winc",
+"Furosemide":"diur","Bumetanide":"diur","Hydrochlorothiazide":"diur thz","Chlorthalidone":"diur thz",
+"Methotrexate":"mtx","Azathioprine":"aza","Mercaptopurine":"aza","Allopurinol":"xo","Febuxostat":"xo",
+"Sildenafil":"pde5","Tadalafil":"pde5","Nitroglycerin":"nit","Isosorbide mononitrate":"nit",
+"Omeprazole":"ppi","Esomeprazole":"ppi","Tizanidine":"tiz"
+};
+var DXN=Object.keys(DX).sort(function(a,b){return a.localeCompare(b)});
+function dxHas(d,t){return(" "+DX[d]+" ").indexOf(" "+t+" ")>=0}
+/* [tag a, tag b, severity 0 contraindicated / 1 major / 2 moderate, title, what happens and what to do, ref ids] */
+var DXR=[
+["maoi","sero",0,"Serotonin syndrome: MAO inhibitor with a serotonergic drug","Linezolid, methylene blue and other MAO inhibitors with serotonergic drugs can cause serotonin syndrome (agitation, clonus, hyperthermia). Avoid; if the combination is unavoidable, monitor closely and follow labeling on washout periods.",["boyer","lab"]],
+["opi","benzo",1,"Opioid with a benzodiazepine or sedative-hypnotic","Combined CNS and respiratory depression; FDA boxed warning. Avoid if possible; otherwise use the lowest doses, monitor sedation and breathing, and consider naloxone.",["fdaob"]],
+["opi","gaba",1,"Opioid with gabapentin or pregabalin","Gabapentinoids add to opioid respiratory depression, especially in older adults and lung disease (FDA 2019). Start low, titrate slowly and monitor breathing.",["fdagb"]],
+["qt","qt",1,"Two QT-prolonging drugs (known risk of torsades)","Additive QT prolongation. Get a baseline ECG, correct potassium and magnesium, avoid if QTc is above 500 ms, and look for an alternative to one agent (see the QTc calculator).",["cred","drew"]],
+["sero","sero",2,"Two serotonergic drugs","Increased risk of serotonin syndrome, mostly at higher doses or when starting or increasing a drug. Monitor for tremor, clonus, agitation and hyperthermia.",["boyer"]],
+["ac","ac",1,"Two anticoagulants","Duplicate anticoagulation markedly increases bleeding risk. Usually only intended during a planned transition or bridging; confirm the plan and timing.",["lab"]],
+["ac","ap",1,"Anticoagulant with an antiplatelet","Bleeding risk is much higher. Confirm a clear indication (for example recent stent), keep the combination as short as possible, and consider gastroprotection.",["af23","lab"]],
+["ac","nsaid",1,"Anticoagulant with an NSAID","NSAIDs add GI bleeding risk and platelet inhibition. Avoid; use acetaminophen where possible.",["lab"]],
+["ac","ssri",2,"Anticoagulant with an SSRI or SNRI","SSRIs and SNRIs impair platelet serotonin uptake and increase bleeding. Monitor for bleeding; consider gastroprotection in higher-risk patients.",["lab"]],
+["ap","nsaid",2,"Antiplatelet with an NSAID","Higher GI bleeding risk; ibuprofen can also blunt aspirin\u2019s antiplatelet effect. Avoid regular use or add gastroprotection.",["lab"]],
+["nsaid","ssri",2,"NSAID with an SSRI or SNRI","Increased upper GI bleeding risk. Consider a proton pump inhibitor or an alternative analgesic.",["lab"]],
+["nsaid","nsaid",2,"Two NSAIDs","Duplicate therapy: more GI, kidney and cardiovascular toxicity with no added benefit. Use one.",["lab"]],
+["warf","winc",1,"Warfarin with a drug that raises the INR","Amiodarone, fluconazole, metronidazole and sulfamethoxazole-trimethoprim inhibit warfarin metabolism and can raise the INR sharply. Avoid if possible, or reduce the warfarin dose (often 25-50% with amiodarone) and check the INR within 3-5 days.",["holbw","lab"]],
+["warf","ind",1,"Warfarin with an enzyme inducer","Rifampin, carbamazepine, phenytoin and St John\u2019s wort can markedly lower the INR; the effect builds over 1-2 weeks and reverses slowly after stopping. Monitor the INR closely.",["holbw","lab"]],
+["doac3","s3i",1,"Apixaban or rivaroxaban with a strong CYP3A4 inhibitor","Higher DOAC levels and bleeding risk. Apixaban: reduce the dose by 50% (avoid if already on 2.5 mg twice daily). Rivaroxaban: avoid with combined strong CYP3A4 and P-gp inhibitors. Check labeling.",["doac","fdaddi"]],
+["pgpsub","pgpi",2,"Dabigatran or edoxaban with a P-gp inhibitor","Higher DOAC levels. Dose changes depend on kidney function and the inhibitor; use the DOAC Dosing calculator and labeling.",["doac"]],
+["indsub","ind",1,"Drug levels lowered by a strong enzyme inducer","Rifampin, carbamazepine, phenytoin and St John\u2019s wort can cut levels of DOACs, tacrolimus and cyclosporine enough to cause treatment failure (clots or rejection). Avoid the combination or monitor levels closely.",["fdaddi","lab"]],
+["sx","s3i",0,"Simvastatin or lovastatin with a strong CYP3A4 inhibitor","Contraindicated: large rise in statin levels with risk of rhabdomyolysis. Hold the statin or switch to pravastatin or rosuvastatin.",["wigg","lab"]],
+["sx","ccb3",1,"Simvastatin or lovastatin with diltiazem or verapamil","Raised statin levels. Limit simvastatin to 10 mg/day and lovastatin to 20 mg/day, or switch statin.",["wigg","lab"]],
+["sx","amio",1,"Simvastatin or lovastatin with amiodarone","Myopathy risk. Limit simvastatin to 20 mg/day and lovastatin to 40 mg/day, or switch statin.",["wigg","lab"]],
+["sx","sxc",0,"Simvastatin or lovastatin with erythromycin or cyclosporine","Contraindicated in labeling: raised statin levels and rhabdomyolysis risk. Hold the statin or use pravastatin or rosuvastatin at labeled doses.",["wigg","lab"]],
+["atv","s3i",2,"Atorvastatin with a strong CYP3A4 inhibitor","Raised atorvastatin levels. Limit the dose (for example 20 mg/day with clarithromycin or itraconazole) per labeling, or switch to rosuvastatin or pravastatin.",["wigg","lab"]],
+["statin","fib",1,"Statin with gemfibrozil","Gemfibrozil raises statin levels and myopathy risk; contraindicated with simvastatin and lovastatin. Prefer fenofibrate if a fibrate is needed.",["wigg","lab"]],
+["s3sub","s3i",1,"Strong CYP3A4 inhibitor with a sensitive CYP3A4 substrate","Large rise in levels of drugs such as tacrolimus, cyclosporine, oxycodone, fentanyl, midazolam and ticagrelor: toxicity, oversedation or bleeding. Avoid, reduce the dose, or monitor levels closely.",["fdaddi","lab"]],
+["colch","s3i",1,"Colchicine with a strong CYP3A4 or P-gp inhibitor","Fatal colchicine toxicity has occurred. Contraindicated with kidney or liver impairment; otherwise reduce the colchicine dose per labeling.",["lab"]],
+["colch","pgpo",1,"Colchicine with a P-gp inhibitor","Raised colchicine levels and toxicity. Reduce the dose per labeling; avoid with kidney or liver impairment.",["lab"]],
+["colch","m3i",2,"Colchicine with a moderate CYP3A4 inhibitor","Raised colchicine levels. Reduce the dose per labeling.",["lab"]],
+["dig","digup",1,"Digoxin with a drug that raises digoxin levels","Amiodarone, dronedarone, verapamil and clarithromycin raise digoxin levels. Reduce the digoxin dose (often by 30-50% with amiodarone) and check levels.",["lab"]],
+["acei","arni",0,"ACE inhibitor with sacubitril-valsartan","Contraindicated: angioedema risk. Stop the ACE inhibitor at least 36 hours before starting sacubitril-valsartan.",["lab"]],
+["raas","raas",1,"Dual renin-angiotensin blockade","ACE inhibitor plus ARB (or two RAAS blockers) increases hyperkalemia, hypotension and kidney injury without outcome benefit. Avoid.",["lab"]],
+["hk","ksp",1,"Hyperkalemia: potassium-sparing diuretic with another potassium-raising drug","Risk of dangerous hyperkalemia, especially with kidney impairment. Check potassium and creatinine within a week and regularly.",["lab"]],
+["hk","kcl",1,"Hyperkalemia: potassium supplement with a potassium-raising drug","Review whether the supplement is still needed and check potassium soon after starting or changing doses.",["lab"]],
+["raas","tmp",1,"Hyperkalemia: RAAS blocker with trimethoprim","Trimethoprim (in sulfamethoxazole-trimethoprim) acts like amiloride; with ACE inhibitors or ARBs it can cause severe hyperkalemia, especially in older adults. Check potassium within a few days.",["lab"]],
+["mtx","mtxup",1,"Methotrexate with sulfamethoxazole-trimethoprim","Additive folate antagonism and reduced methotrexate clearance: bone marrow suppression, sometimes fatal. Avoid.",["lab"]],
+["mtx","nsaid",2,"Methotrexate with an NSAID","NSAIDs reduce methotrexate clearance; most serious with high-dose methotrexate. Monitor blood counts and kidney function.",["lab"]],
+["aza","xo",1,"Azathioprine or mercaptopurine with allopurinol or febuxostat","Xanthine oxidase inhibition causes severe bone marrow suppression. Febuxostat is contraindicated; with allopurinol, reduce azathioprine or mercaptopurine to about one quarter of the dose and monitor counts.",["lab"]],
+["pde5","nit",0,"PDE-5 inhibitor with a nitrate","Contraindicated: profound hypotension. Do not give a nitrate within 24 h of sildenafil or 48 h of tadalafil.",["lab"]],
+["clop","ppi",2,"Clopidogrel with omeprazole or esomeprazole","These PPIs inhibit CYP2C19 and reduce clopidogrel activation. Use pantoprazole if a PPI is needed.",["lab"]],
+["li","raas",1,"Lithium with an ACE inhibitor or ARB","Reduced lithium clearance and toxicity. Check lithium levels within about 1 week of starting or changing the dose.",["lab"]],
+["li","thz",1,"Lithium with a thiazide diuretic","Thiazides can raise lithium levels by about 25-40%. Reduce the lithium dose or monitor levels closely.",["lab"]],
+["li","nsaid",1,"Lithium with an NSAID","NSAIDs raise lithium levels. Avoid or monitor levels closely.",["lab"]],
+["tiz","tizx",0,"Tizanidine with ciprofloxacin or fluvoxamine","Contraindicated: CYP1A2 inhibition raises tizanidine levels many-fold, causing severe hypotension and sedation.",["lab"]]
+];
+var DXSEV=["Contraindicated","Major","Moderate"];
+function triple(ds){var r=ds.filter(function(d){return dxHas(d,"raas")}),di=ds.filter(function(d){return dxHas(d,"diur")}),n=ds.filter(function(d){return dxHas(d,"nsaid")});
+ return r.length&&di.length&&n.length?{s:1,t:"\u201cTriple whammy\u201d: RAAS blocker, diuretic and NSAID",x:"This combination substantially raises the risk of acute kidney injury, highest in the first 30 days (Lapi 2013). Avoid the NSAID or monitor creatinine closely.",p:[r[0],di[0],n[0]].join(" + "),refs:["lapi"]}:null}
+var DDIF=[];for(var di=1;di<=8;di++)DDIF.push({k:"d"+di,l:"Drug "+di+(di>2?" (optional)":""),sel:[["","Choose a drug"]].concat(DXN)});
+var DDI={id:"ddi",g:"ddi",name:"High-Risk Interaction Screen",desc:"Screens up to 8 drugs for "+DXR.length+" well-documented, high-harm interaction types",refs:["cred","boyer","fdaob","fdagb","fdaddi","holbw","wigg","lapi","doac","lab"],
+ fields:DDIF,
+ run:function(v){var ds=[];for(var i=1;i<=8;i++){var d=v["d"+i];if(d&&ds.indexOf(d)<0)ds.push(d)}
+  if(ds.length<2)throw new Error("Choose at least 2 different drugs.");
+  var F=[];
+  DXR.forEach(function(r){var ps=[];
+   for(var i=0;i<ds.length;i++)for(var j=0;j<ds.length;j++){if(i===j)continue;if(r[0]===r[1]&&j<i)continue;
+    if(dxHas(ds[i],r[0])&&dxHas(ds[j],r[1])){var p=ds[i]+" + "+ds[j],q=ds[j]+" + "+ds[i];if(ps.indexOf(p)<0&&ps.indexOf(q)<0)ps.push(p)}}
+   if(ps.length)F.push({s:r[2],t:r[3],x:r[4],p:ps.join("; "),refs:r[5]})});
+  var tw=triple(ds);if(tw)F.push(tw);
+  F.sort(function(a,b){return a.s-b.s});
+  var n=[0,0,0];F.forEach(function(f){n[f.s]++});
+  var rows=[["Drugs screened",ds.join(", ")],["Interactions flagged",F.length?F.length+" ("+DXSEV.map(function(s,i){return n[i]?n[i]+" "+s.toLowerCase():""}).filter(Boolean).join(", ")+")":"None in this screen\u2019s rule set"]];
+  return{rows:rows,cards:F.map(function(f){return{sev:f.s,lab:DXSEV[f.s],t:f.t,p:f.p,x:f.x}}),
+  warn:"This screen covers "+DXN.length+" drugs and "+(DXR.length+1)+" high-risk interaction types only. "+(F.length?"Other interactions between these drugs may exist.":"No flag does NOT mean the combination is safe.")+" Always check a full interaction reference (for example Lexicomp, Micromedex or the product labeling) and the patient\u2019s other drugs, kidney and liver function.",
+  note:"Drugs are tagged by mechanism (QT prolongation, serotonergic, bleeding, CYP3A4 and P-gp inhibition or induction, potassium, CNS depression and others), and a flag appears for every pair that matches a rule. QT drugs are those CredibleMeds lists as known risk of torsades de pointes; CYP3A4 strength follows the FDA table. Severity labels follow the general consensus of labeling and the cited sources, but references differ, and dose, duration and patient factors change the real risk."}}};
+CALCS.push(DDI);
 var ORD=["fluids","drip","gtts","vaso","hep","enox","doac","warf","kcl","mg","ca","na","chads","hasbled","pugh","qtc","basal","corr","crcl","vanc","ibw","amino","gfr","anc","map","hba1c","apap","apapped","ibuped","neo","mgkg","bsa","schwartz"];
 CALCS.sort(function(a,b){var x=ORD.indexOf(a.id),y=ORD.indexOf(b.id);return(x<0?99:x)-(y<0?99:y)});
 
@@ -551,18 +657,19 @@ function optHtml(a){return a.map(function(o){var v=Array.isArray(o)?o[0]:o,l=Arr
 function gv(c,k){var e=$("f_"+k);if(e)return e.value;var f=c.fields.filter(function(x){return x.k===k})[0];if(f.def!==undefined)return f.def;var a=f.sel;return Array.isArray(a[0])?a[0][0]:a[0]}
 function refList(ids){return '<ol class="refs">'+ids.map(function(i){return"<li>"+esc(R[i])+"</li>"}).join("")+"</ol>"}
 
-var GN={clin:"Clinical",ac:"Anticoagulation",flu:"IV Fluids & Infusions",lyte:"Electrolytes",risk:"Risk Scores",ins:"Insulin",conv:"Drug Conversions",ped:"Pediatrics",neon:"Neonatal"};
+var GN={clin:"Clinical",ac:"Anticoagulation",flu:"IV Fluids & Infusions",lyte:"Electrolytes",ddi:"Interactions",risk:"Risk Scores",ins:"Insulin",conv:"Drug Conversions",ped:"Pediatrics",neon:"Neonatal"};
 var GD={clin:"Renal function, vancomycin and aminoglycoside dosing, body weight, ANC, blood pressure, HbA1c and acetaminophen overdose",
 ac:"Heparin nomogram, enoxaparin and DOAC doses adjusted for kidney function, and warfarin dose changes",
 flu:"Maintenance fluid rates, bolus volumes, drip rates, drops to mL/hr, and infusion rates from mcg/kg/min doses",
 lyte:"Potassium and magnesium replacement, corrected calcium and safe sodium correction rates",
 risk:"CHA\u2082DS\u2082-VASc, HAS-BLED, Child-Pugh and QTc",
 ins:"Basal-bolus starting doses and correction scales for hospitalized adults",
+ddi:"Screen a medication list for high-risk drug interactions (preview)",
 conv:"Equivalent doses within a drug class, and opioid morphine milligram equivalents",
 ped:"Weight-based pediatric dosing, body surface area and pediatric eGFR",
 neon:"Delivery-room and NICU doses by weight, including dextrose, vitamin K, antibiotics and surfactant"};
-var GRP=[["clin","Clinical","clinical"],["ac","Anticoagulation","anticoagulation"],["flu","IV Fluids & Infusions","iv"],["lyte","Electrolytes","electrolytes"],["risk","Risk Scores","risk-scores"],["ins","Insulin","insulin"],["conv","Drug Conversions","conversions"],["ped","Pediatrics","pediatrics"],["neon","Neonatal","neonatal"]];
-var GHASH={clinical:"clin",anticoagulation:"ac",electrolytes:"lyte","risk-scores":"risk",insulin:"ins",iv:"flu",conversions:"conv",pediatrics:"ped",neonatal:"neon"};
+var GRP=[["clin","Clinical","clinical"],["ac","Anticoagulation","anticoagulation"],["flu","IV Fluids & Infusions","iv"],["lyte","Electrolytes","electrolytes"],["risk","Risk Scores","risk-scores"],["ins","Insulin","insulin"],["ddi","Interactions","interactions"],["conv","Drug Conversions","conversions"],["ped","Pediatrics","pediatrics"],["neon","Neonatal","neonatal"]];
+var GHASH={clinical:"clin",anticoagulation:"ac",electrolytes:"lyte","risk-scores":"risk",insulin:"ins",interactions:"ddi",iv:"flu",conversions:"conv",pediatrics:"ped",neonatal:"neon"};
 var CUR=null,PREV=null;
 var TKEY="pharmcalc_theme_v1",TMODES=["auto","light","dark"],
   TLAB={auto:"\u25D0 Auto",light:"\u2600 Light",dark:"\u263E Dark"},
@@ -663,6 +770,7 @@ function show(c){
     var raw={};c.fields.forEach(function(f){raw[f.k]=v[f.k]});
     var o;try{o=c.run(raw)}catch(e){err.textContent=e.message;return}
     var x='<div class="card res"><h2>Results</h2>'+o.rows.map(function(r){return'<div class="kv"><span>'+esc(r[0])+"</span><b>"+(o.html&&r[1].indexOf("<span")===0?r[1]:esc(r[1]))+"</b></div>"}).join("")+"</div>";
+    if(o.cards)x+=o.cards.map(function(k){return'<div class="card ddi s'+k.sev+'"><span class="sev">'+esc(k.lab)+"</span><b>"+esc(k.t)+'</b><p class="dp">'+esc(k.p)+"</p><p>"+esc(k.x)+"</p></div>"}).join("");
     if(o.warn)x+='<div class="warn"><b>Caution:</b> '+esc(o.warn)+"</div>";
     if(o.note)x+='<p class="refs">'+esc(o.note)+"</p>";
     $("out").innerHTML=x;$("out").scrollIntoView({behavior:"smooth",block:"nearest"})};
