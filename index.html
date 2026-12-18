@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <title>PharmCalc</title>
-<meta name="claude:search" content="PharmCalc is a set of clinical calculators for pharmacists and nurses, shown in tabs: clinical dosing, IV fluids, drug conversions and pediatrics. It covers creatinine clearance, AUC-guided vancomycin and aminoglycoside dosing, acetaminophen overdose, statin, ACE inhibitor, ARB, benzodiazepine, steroid and opioid MME conversions, and weight-based pediatric and neonatal doses. A required disclaimer must be accepted first, inputs are range-checked, and each calculator lists professional references. Similar to Medscape or MDCalc style tools.">
+<meta name="claude:search" content="PharmCalc is a set of clinical calculators for pharmacists and nurses, shown in tabs: clinical dosing, anticoagulation, IV fluids and infusions, electrolytes, risk scores, insulin, drug conversions and pediatrics. It covers heparin, enoxaparin, DOAC and warfarin dosing, IV infusion rates from mcg/kg/min, potassium, magnesium and sodium correction, CHA2DS2-VASc, HAS-BLED, Child-Pugh, QTc, basal-bolus insulin and correction scales, creatinine clearance, AUC-guided vancomycin and aminoglycoside dosing, acetaminophen overdose, statin, ACE inhibitor, ARB, benzodiazepine, steroid and opioid MME conversions, and weight-based pediatric and neonatal doses. A required disclaimer must be accepted first, inputs are range-checked, and each calculator lists professional references. Similar to Medscape or MDCalc style tools.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'none'; connect-src 'self' https://socialchain.app https://api.minepi.com; frame-ancestors 'self' https://*.pinet.com https://*.minepi.com">
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="theme.js"></script>
 <style>
-:root{--bg:#f6f8fb;--card:#fff;--ink:#14213d;--mute:#5b6577;--line:#d9e0ea;--pri:#1d4ed8;--priT:#fff;--warnBg:#fff7e0;--warnLn:#e8c25a;--warnT:#6b4a00;--ok:#15803d;--bad:#b91c1c;--mid:#b45309;--on:#fff;--c-clin:#1d4ed8;--t-clin:#eaf0ff;--l-clin:#bcd0ff;--c-flu:#c2410c;--t-flu:#fff1e6;--l-flu:#f6c7a0;--c-conv:#15803d;--t-conv:#e9f8ee;--l-conv:#a9dfbc;--c-ped:#be185d;--t-ped:#fdeaf3;--l-ped:#f5b5d3;--c-neon:#0f766e;--t-neon:#e2f6f3;--l-neon:#9cded5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1624;--card:#18223a;--ink:#e8edf7;--mute:#9aa6bd;--line:#2c3a58;--pri:#6d9bff;--priT:#0b1220;--warnBg:#2b2410;--warnLn:#7a6320;--warnT:#f3d98a;--ok:#4ade80;--bad:#f87171;--mid:#fbbf24;--on:#0b1220;--c-clin:#8fb0ff;--t-clin:#1a2646;--l-clin:#33509a;--c-flu:#fb923c;--t-flu:#33210f;--l-flu:#7a4a1c;--c-conv:#4ade80;--t-conv:#12301f;--l-conv:#276244;--c-ped:#f472b6;--t-ped:#3a1628;--l-ped:#82305a;--c-neon:#5eead4;--t-neon:#0e2f2b;--l-neon:#2d7068;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f1624;--card:#18223a;--ink:#e8edf7;--mute:#9aa6bd;--line:#2c3a58;--pri:#6d9bff;--priT:#0b1220;--warnBg:#2b2410;--warnLn:#7a6320;--warnT:#f3d98a;--ok:#4ade80;--bad:#f87171;--mid:#fbbf24;--on:#0b1220;--c-clin:#8fb0ff;--t-clin:#1a2646;--l-clin:#33509a;--c-flu:#fb923c;--t-flu:#33210f;--l-flu:#7a4a1c;--c-conv:#4ade80;--t-conv:#12301f;--l-conv:#276244;--c-ped:#f472b6;--t-ped:#3a1628;--l-ped:#82305a;--c-neon:#5eead4;--t-neon:#0e2f2b;--l-neon:#2d7068;color-scheme:dark}
+:root{--bg:#f6f8fb;--card:#fff;--ink:#14213d;--mute:#5b6577;--line:#d9e0ea;--pri:#1d4ed8;--priT:#fff;--warnBg:#fff7e0;--warnLn:#e8c25a;--warnT:#6b4a00;--ok:#15803d;--bad:#b91c1c;--mid:#b45309;--on:#fff;--c-clin:#1d4ed8;--t-clin:#eaf0ff;--l-clin:#bcd0ff;--c-flu:#c2410c;--t-flu:#fff1e6;--l-flu:#f6c7a0;--c-conv:#15803d;--t-conv:#e9f8ee;--l-conv:#a9dfbc;--c-ped:#be185d;--t-ped:#fdeaf3;--l-ped:#f5b5d3;--c-neon:#0f766e;--t-neon:#e2f6f3;--l-neon:#9cded5;--c-ac:#6d28d9;--t-ac:#f1ebff;--l-ac:#cdb8fa;--c-lyte:#0369a1;--t-lyte:#e6f3fa;--l-lyte:#a3d0ea;--c-risk:#a16207;--t-risk:#fdf6df;--l-risk:#e8d08a;--c-ins:#4338ca;--t-ins:#ecedfd;--l-ins:#c2c5f6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1624;--card:#18223a;--ink:#e8edf7;--mute:#9aa6bd;--line:#2c3a58;--pri:#6d9bff;--priT:#0b1220;--warnBg:#2b2410;--warnLn:#7a6320;--warnT:#f3d98a;--ok:#4ade80;--bad:#f87171;--mid:#fbbf24;--on:#0b1220;--c-clin:#8fb0ff;--t-clin:#1a2646;--l-clin:#33509a;--c-flu:#fb923c;--t-flu:#33210f;--l-flu:#7a4a1c;--c-conv:#4ade80;--t-conv:#12301f;--l-conv:#276244;--c-ped:#f472b6;--t-ped:#3a1628;--l-ped:#82305a;--c-neon:#5eead4;--t-neon:#0e2f2b;--l-neon:#2d7068;--c-ac:#c4b5fd;--t-ac:#231a42;--l-ac:#56409a;--c-lyte:#7dd3fc;--t-lyte:#0d2638;--l-lyte:#245a7a;--c-risk:#facc15;--t-risk:#2b260c;--l-risk:#6b5a17;--c-ins:#a5b4fc;--t-ins:#1b1e45;--l-ins:#4248a0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1624;--card:#18223a;--ink:#e8edf7;--mute:#9aa6bd;--line:#2c3a58;--pri:#6d9bff;--priT:#0b1220;--warnBg:#2b2410;--warnLn:#7a6320;--warnT:#f3d98a;--ok:#4ade80;--bad:#f87171;--mid:#fbbf24;--on:#0b1220;--c-clin:#8fb0ff;--t-clin:#1a2646;--l-clin:#33509a;--c-flu:#fb923c;--t-flu:#33210f;--l-flu:#7a4a1c;--c-conv:#4ade80;--t-conv:#12301f;--l-conv:#276244;--c-ped:#f472b6;--t-ped:#3a1628;--l-ped:#82305a;--c-neon:#5eead4;--t-neon:#0e2f2b;--l-neon:#2d7068;--c-ac:#c4b5fd;--t-ac:#231a42;--l-ac:#56409a;--c-lyte:#7dd3fc;--t-lyte:#0d2638;--l-lyte:#245a7a;--c-risk:#facc15;--t-risk:#2b260c;--l-risk:#6b5a17;--c-ins:#a5b4fc;--t-ins:#1b1e45;--l-ins:#4248a0;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -54,12 +54,20 @@ main[data-g=flu]{--ga:var(--c-flu);--gt:var(--t-flu);--gl:var(--l-flu)}
 main[data-g=conv]{--ga:var(--c-conv);--gt:var(--t-conv);--gl:var(--l-conv)}
 main[data-g=ped]{--ga:var(--c-ped);--gt:var(--t-ped);--gl:var(--l-ped)}
 main[data-g=neon]{--ga:var(--c-neon);--gt:var(--t-neon);--gl:var(--l-neon)}
+main[data-g=ac]{--ga:var(--c-ac);--gt:var(--t-ac);--gl:var(--l-ac)}
+main[data-g=lyte]{--ga:var(--c-lyte);--gt:var(--t-lyte);--gl:var(--l-lyte)}
+main[data-g=risk]{--ga:var(--c-risk);--gt:var(--t-risk);--gl:var(--l-risk)}
+main[data-g=ins]{--ga:var(--c-ins);--gt:var(--t-ins);--gl:var(--l-ins)}
 .tab::before{content:"";display:inline-block;width:.6em;height:.6em;border-radius:50%;margin-right:.45em;background:var(--tc)}
 .tab[data-c=clin]{--tc:var(--c-clin);--tt:var(--t-clin)}
 .tab[data-c=flu]{--tc:var(--c-flu);--tt:var(--t-flu)}
 .tab[data-c=conv]{--tc:var(--c-conv);--tt:var(--t-conv)}
 .tab[data-c=ped]{--tc:var(--c-ped);--tt:var(--t-ped)}
 .tab[data-c=neon]{--tc:var(--c-neon);--tt:var(--t-neon)}
+.tab[data-c=ac]{--tc:var(--c-ac);--tt:var(--t-ac)}
+.tab[data-c=lyte]{--tc:var(--c-lyte);--tt:var(--t-lyte)}
+.tab[data-c=risk]{--tc:var(--c-risk);--tt:var(--t-risk)}
+.tab[data-c=ins]{--tc:var(--c-ins);--tt:var(--t-ins)}
 .itemrow{display:flex;gap:8px;align-items:center}
 .pick{flex:1;min-width:0;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 .star{flex:none;background:none;border:1px solid transparent;border-radius:10px;cursor:pointer;font-size:1.3rem;line-height:1;color:var(--mute);min-width:44px;min-height:44px}

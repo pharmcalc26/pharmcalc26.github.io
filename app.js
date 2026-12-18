@@ -40,7 +40,7 @@ sch:"Schwartz GJ, Muñoz A, Schneider MF, et al. New equations to estimate GFR i
 mtz:"Matzke GR, McGory RW, Halstenson CE, Keane WF. Pharmacokinetics of vancomycin in patients with various degrees of renal function. Antimicrob Agents Chemother. 1984;25(4):433-437.",
 gah:"Gahart BL, Nazareno AR. Intravenous Medications. St. Louis, MO: Elsevier (current edition)."
 };
-function lim(lo,hi,u,conv,name){return function(x){var b=conv?conv(x):x.n;return b<lo||b>hi?name+" of "+Math.round(b*100)/100+" "+u+" is outside the plausible range ("+lo+" to "+hi+" "+u+"). Check the value and the unit.":""}}
+function lim(lo,hi,u,conv,name){return function(x){var b=conv?conv(x):x.n;var s=u?" "+u:"";return b<lo||b>hi?name+" of "+Math.round(b*100)/100+s+" is outside the plausible range ("+lo+" to "+hi+s+"). Check the value"+(u?" and the unit.":"."):""}}
 function devine(sex,hin){return Math.max((sex==="male"?50:45.5)+2.3*Math.max(0,hin-60),45.5)}
 var SEX={k:"sex",l:"Sex",sel:["male","female"]};
 var WT=function(k,l){return{k:k,l:l,units:["kg","lbs"],chk:lim(0.3,350,"kg",function(x){return toKg(x)},"Weight")}};
@@ -308,7 +308,240 @@ peds("ibuped","Ibuprofen (Pediatric)","Weight-based dose and liquid volumes",{fe
  run:function(v){var g=0.413*toIn(v.ht)*2.54/toMg(v.scr),y=v.yr.n;return{rows:[["eGFR (bedside Schwartz)",(Math.round(g*10)/10)+" mL/min/1.73 m²"]],warn:y>0&&(y<1||y>16)?"The bedside Schwartz equation was developed in children aged about 1 to 16 years, so treat a result outside that range with caution.":"",note:"eGFR = 0.413 × height (cm) ÷ serum creatinine (mg/dL). Developed in children aged about 1 to 16 years with chronic kidney disease; it is not validated in neonates, young infants or acute kidney injury."}}}
 ];
 CALCS=CALCS.concat(NEWP);
-var ORD=["fluids","drip","gtts","crcl","vanc","ibw","ca","amino","gfr","anc","map","hba1c","apap","apapped","ibuped","neo","mgkg","bsa","schwartz"];
+/* ---- v2.4: anticoagulation, infusions, electrolytes, risk scores and insulin ---- */
+R.rasc="Raschke RA, Reilly BM, Guidry JR, Fontana JR, Srinivas S. The weight-based heparin dosing nomogram compared with a \u201cstandard care\u201d nomogram: a randomized controlled trial. Ann Intern Med. 1993;119(9):874-881.";
+R.acs="Amsterdam EA, Wenger NK, Brindis RG, et al. 2014 AHA/ACC guideline for the management of patients with non-ST-elevation acute coronary syndromes. J Am Coll Cardiol. 2014;64(24):e139-e228.";
+R.garc="Garcia DA, Baglin TP, Weitz JI, Samama MM. Parenteral anticoagulants: Antithrombotic Therapy and Prevention of Thrombosis, 9th ed: American College of Chest Physicians evidence-based clinical practice guidelines. Chest. 2012;141(2 Suppl):e24S-e43S.";
+R.lov="Lovenox (enoxaparin sodium injection). Prescribing information. Current FDA-approved labeling.";
+R.doac="Eliquis (apixaban), Xarelto (rivaroxaban), Pradaxa (dabigatran etexilate) and Savaysa (edoxaban). Prescribing information. Current FDA-approved labeling.";
+R.uwwf="UW Medicine Anticoagulation Services. Warfarin maintenance dose adjustment nomogram, goal INR 2-3. Seattle, WA: University of Washington (accessed December 2026).";
+R.holb="Holbrook A, Schulman S, Witt DM, et al. Evidence-based management of anticoagulant therapy: Antithrombotic Therapy and Prevention of Thrombosis, 9th ed: American College of Chest Physicians evidence-based clinical practice guidelines. Chest. 2012;141(2 Suppl):e152S-e184S.";
+R.kraft="Kraft MD, Btaiche IF, Sacks GS, Kudsk KA. Treatment of electrolyte disorders in adult patients in the intensive care unit. Am J Health Syst Pharm. 2005;62(16):1663-1682.";
+R.hypok="Castro D, Sharma S. Hypokalemia. In: StatPearls. Treasure Island, FL: StatPearls Publishing.";
+R.hypomg="Lewis JL III. Hypomagnesemia. Merck Manual Professional Version. Rahway, NJ: Merck & Co (reviewed June 2025).";
+R.adro="Adrogu\u00e9 HJ, Madias NE. Hyponatremia. N Engl J Med. 2000;342(21):1581-1589.";
+R.adrh="Adrogu\u00e9 HJ, Madias NE. Hypernatremia. N Engl J Med. 2000;342(20):1493-1499.";
+R.verb="Verbalis JG, Goldsmith SR, Greenberg A, et al. Diagnosis, evaluation, and treatment of hyponatremia: expert panel recommendations. Am J Med. 2013;126(10 Suppl 1):S1-S42.";
+R.lip="Lip GYH, Nieuwlaat R, Pisters R, Lane DA, Crijns HJGM. Refining clinical risk stratification for predicting stroke and thromboembolism in atrial fibrillation using a novel risk factor-based approach: the Euro Heart Survey on atrial fibrillation. Chest. 2010;137(2):263-272.";
+R.af23="Joglar JA, Chung MK, Armbruster AL, et al. 2023 ACC/AHA/ACCP/HRS guideline for the diagnosis and management of atrial fibrillation. Circulation. 2024;149(1):e1-e156.";
+R.pist="Pisters R, Lane DA, Nieuwlaat R, de Vos CB, Crijns HJGM, Lip GYH. A novel user-friendly score (HAS-BLED) to assess 1-year risk of major bleeding in patients with atrial fibrillation: the Euro Heart Survey. Chest. 2010;138(5):1093-1100.";
+R.pugh="Pugh RNH, Murray-Lyon IM, Dawson JL, Pietroni MC, Williams R. Transection of the oesophagus for bleeding oesophageal varices. Br J Surg. 1973;60(8):646-649.";
+R.baz="Bazett HC. An analysis of the time-relations of electrocardiograms. Heart. 1920;7:353-370.";
+R.frid="Fridericia LS. Die Systolendauer im Elektrokardiogramm bei normalen Menschen und bei Herzkranken. Acta Med Scand. 1920;53:469-486.";
+R.sag="Sagie A, Larson MG, Goldberg RJ, Bengtson JR, Levy D. An improved method for adjusting the QT interval for heart rate (the Framingham Heart Study). Am J Cardiol. 1992;70(7):797-801.";
+R.hod="Hodges M, Salerno D, Erlien D. Bazett\u2019s QT correction reviewed: evidence that a linear QT correction for heart rate is better [abstract]. J Am Coll Cardiol. 1983;1(2):694.";
+R.rau="Rautaharju PM, Surawicz B, Gettes LS. AHA/ACCF/HRS recommendations for the standardization and interpretation of the electrocardiogram, part IV: the ST segment, T and U waves, and the QT interval. J Am Coll Cardiol. 2009;53(11):982-991.";
+R.drew="Drew BJ, Ackerman MJ, Funk M, et al. Prevention of torsade de pointes in hospital settings: a scientific statement from the American Heart Association and the American College of Cardiology Foundation. Circulation. 2010;121(8):1047-1060.";
+R.umr="Umpierrez GE, Smiley D, Zisman A, et al. Randomized study of basal-bolus insulin therapy in the inpatient management of patients with type 2 diabetes (RABBIT 2 trial). Diabetes Care. 2007;30(9):2181-2186.";
+R.endo="Umpierrez GE, Hellman R, Korytkowski MT, et al. Management of hyperglycemia in hospitalized patients in non-critical care setting: an Endocrine Society clinical practice guideline. J Clin Endocrinol Metab. 2012;97(1):16-38.";
+R.ada="American Diabetes Association Professional Practice Committee. Diabetes care in the hospital: Standards of Care in Diabetes. Diabetes Care (current annual supplement).";
+
+var YN=function(k,l){return{k:k,l:l,sel:[["0","No"],["1","Yes"]]}};
+var r1=function(x){return Math.round(x*10)/10};
+function cgAct(v){var c=((140-v.age.n)*toKg(v.wt))/(72*toMg(v.scr));if(v.sex==="female")c*=0.85;return r2(c)}
+function rnd(x,s){return Math.round(x/s)*s}
+var HEPB=[["1","Below 35 s (under 1.2 \u00d7 control)"],["2","35 to 45 s (1.2 to 1.5 \u00d7 control)"],["3","46 to 70 s (1.5 to 2.3 \u00d7 control), therapeutic"],["4","71 to 90 s (2.3 to 3 \u00d7 control)"],["5","Above 90 s (over 3 \u00d7 control)"]];
+var HEPA={"1":[80,0,4,"Bolus 80 units/kg and increase the rate by 4 units/kg/h"],"2":[40,0,2,"Bolus 40 units/kg and increase the rate by 2 units/kg/h"],"3":[0,0,0,"No change"],"4":[0,0,-2,"Decrease the rate by 2 units/kg/h"],"5":[0,60,-3,"Hold the infusion for 1 hour, then decrease the rate by 3 units/kg/h"]};
+var ADJ=function(g){return g("mode")==="adj"},INI=function(g){return g("mode")!=="adj"};
+var DU={"mcg/kg/min":[1,1,60],"mcg/min":[1,0,60],"mcg/kg/h":[1,1,1],"mg/min":[1000,0,60],"mg/h":[1000,0,1],"mg/kg/h":[1000,1,1],"units/min":[-1,0,60],"units/h":[-1,0,1],"units/kg/h":[-1,1,1]};
+function glu(x){return x.u==="mmol/L"?x.n*18:x.n}
+var GLU=function(k,l){return{k:k,l:l,units:["mg/dL","mmol/L"],step:"0.1",chk:lim(20,1500,"mg/dL",glu,"Glucose")}};
+var RAB=[[180,2,4,6],[220,4,6,8],[260,6,8,10],[300,8,10,12],[350,10,12,14],[400,12,14,16],[1e9,14,16,18]];
+var RABL=["141-180","181-220","221-260","261-300","301-350","351-400","above 400"];
+
+var NEWX=[
+{id:"hep",g:"ac",name:"Heparin Weight-Based Nomogram",desc:"Unfractionated heparin bolus, infusion and aPTT-based rate changes",refs:["rasc","acs","garc"],
+ fields:[{k:"mode",l:"Step",sel:[["init","Starting doses"],["adj","Adjust for an aPTT result"]]},
+  {k:"ind",l:"Indication",sel:[["vte","VTE treatment: 80 units/kg bolus, 18 units/kg/h"],["acs","ACS: 60 units/kg bolus (max 4,000), 12 units/kg/h (max 1,000 units/h)"]],show:INI},
+  WT("wt","Dosing weight (actual body weight)"),
+  {k:"cur",l:"Current rate (units/kg/h)",step:"0.1",chk:lim(1,40,"units/kg/h",null,"Current rate"),show:ADJ},
+  {k:"apt",l:"aPTT result (Raschke bands; use your laboratory\u2019s equivalent range)",sel:HEPB,def:"3",show:ADJ},
+  {k:"conc",l:"Bag concentration (units/mL; 25,000 units in 250 mL = 100)",def:"100",chk:lim(10,1000,"units/mL",null,"Concentration")}],
+ run:function(v){var w=toKg(v.wt),c=v.conc.n,rows=[["Dosing weight",r2(w)+" kg"]],warn=[];
+  var rate=function(ukh){var u=ukh*w;return[r2(ukh)+" units/kg/h = "+Math.round(u)+" units/h",r1(u/c)+" mL/h"]};
+  if(v.mode!=="adj"){var acs=v.ind==="acs",b=(acs?60:80)*w,i=(acs?12:18)*w,bc=acs&&b>4000,ic=acs&&i>1000;
+   if(bc)b=4000;if(ic)i=1000;b=rnd(b,100);
+   rows.push(["Bolus"+(bc?" (capped at 4,000 units)":""),b.toLocaleString("en-US")+" units ("+r1(b/c)+" mL of the bag, or from a vial)"],["Initial infusion"+(ic?" (capped at 1,000 units/h)":""),Math.round(i)+" units/h ("+r2(i/w)+" units/kg/h)"],["Pump rate",r1(i/c)+" mL/h"],["First aPTT","6 hours after the bolus"]);
+   if(!acs&&b>10000)warn.push("The bolus is above 10,000 units; many protocols cap the bolus at 10,000 units and the infusion at about 1,600 to 2,000 units/h. Check your protocol.");}
+  else{var a=HEPA[v.apt],nr=v.cur.n+a[2];
+   if(nr<=0)throw new Error("The new rate would be zero or less. Check the current rate and contact the prescriber.");
+   rows.push(["Current rate"].concat(rate(v.cur.n)[0]));
+   rows.push(["Action",a[3]]);
+   if(a[0])rows.push(["Bolus ("+a[0]+" units/kg, nearest 100)",rnd(a[0]*w,100).toLocaleString("en-US")+" units"]);
+   if(a[1])rows.push(["Hold","60 minutes"]);
+   var nn=rate(nr);rows.push(["New rate",nn[0]],["New pump rate",nn[1]],["Next aPTT",v.apt==="3"?"Per protocol (after 2 therapeutic results, usually daily)":"6 hours after the change"]);
+   if(v.apt==="5")warn.push("aPTT above 90 seconds: assess for bleeding before restarting.")}
+  return{rows:rows,warn:warn.join(" "),note:"Raschke 1993 weight-based nomogram for VTE: 80 units/kg bolus and 18 units/kg/h, adjusted by aPTT (below 35 s: bolus 80 units/kg, rate +4; 35-45 s: bolus 40 units/kg, rate +2; 46-70 s: no change; 71-90 s: rate \u22122; above 90 s: hold 1 h, rate \u22123 units/kg/h), with an aPTT 6 hours after each change. The seconds come from the study\u2019s reagent (therapeutic 1.5-2.3 \u00d7 control); every laboratory sets its own range, and many hospitals now titrate on anti-Xa levels (about 0.3-0.7 units/mL), so use the band that matches your laboratory\u2019s range. The ACS starting doses (60 units/kg, max 4,000 units; 12 units/kg/h, max 1,000 units/h) follow ACC/AHA guidance; adjustment steps for ACS vary by protocol. Weight is actual body weight; some protocols use an adjusted or capped weight in obesity. Check platelets at baseline and during therapy for heparin-induced thrombocytopenia."}}},
+{id:"enox",g:"ac",name:"Enoxaparin Dosing",desc:"Treatment and prophylaxis doses adjusted for kidney function",refs:["lov","garc","cg"],
+ fields:[{k:"ind",l:"Indication",sel:[["tx12","Treatment: DVT/PE, or unstable angina/NSTEMI, every 12 h (1 mg/kg)"],["tx24","Treatment: DVT/PE (inpatient), once daily (1.5 mg/kg)"],["ppx","Prophylaxis (40 mg once daily)"]]},SEX,AGE,WT("wt","Actual body weight"),SCR,YN("dial","On dialysis")],
+ run:function(v){var w=toKg(v.wt),c=cgAct(v),lo=c<30,warn=[],dose,fr,raw;
+  if(v.ind==="ppx"){dose=lo?30:40;fr="once daily";raw=dose}
+  else{var mk=lo?1:(v.ind==="tx24"?1.5:1);raw=mk*w;dose=rnd(raw,10);fr=lo||v.ind==="tx24"?"every 24 hours":"every 12 hours";}
+  var rows=[["CrCl (Cockcroft-Gault, actual weight)",c+" mL/min"],["Renal adjustment",lo?"Yes: CrCl below 30 mL/min":"None (CrCl 30 mL/min or more)"]];
+  if(v.ind!=="ppx")rows.push(["Calculated ("+(lo?1:(v.ind==="tx24"?1.5:1))+" mg/kg)",r1(raw)+" mg"]);
+  rows.push(["Suggested dose",dose+" mg SC "+fr+(v.ind!=="ppx"?" (rounded to the nearest 10 mg)":"")],["Volume at 100 mg/mL",r2(dose/100)+" mL"]);
+  if(v.dial==="1")warn.push("Enoxaparin is not recommended in patients on dialysis; unfractionated heparin is usually preferred.");
+  if(v.ind!=="ppx"&&w>150)warn.push("Weight above 150 kg: data are limited; many protocols cap or adjust the dose and check anti-Xa levels.");
+  if(v.ind==="ppx"&&w>=120)warn.push("Weight 120 kg or more: many protocols use a higher prophylaxis dose (for example 40 mg every 12 hours or 0.5 mg/kg daily). Check your protocol.");
+  if((v.sex==="female"&&w<45)||(v.sex==="male"&&w<57))warn.push("Low body weight (under 45 kg in women, under 57 kg in men) increases exposure; monitor closely for bleeding.");
+  if(lo&&v.ind!=="ppx")warn.push("CrCl below 30 mL/min: consider anti-Xa monitoring or unfractionated heparin.");
+  return{rows:rows,warn:warn.join(" "),note:"US labeling: treatment 1 mg/kg SC every 12 hours (DVT/PE, unstable angina/NSTEMI) or 1.5 mg/kg once daily (inpatient DVT/PE); with CrCl below 30 mL/min, 1 mg/kg once daily. Prophylaxis 40 mg once daily (30 mg every 12 hours after knee or hip replacement, per labeling), 30 mg once daily with CrCl below 30 mL/min. CrCl uses Cockcroft-Gault with actual body weight. Dosing for STEMI (including 0.75 mg/kg in patients aged 75 or over) and pregnancy is not covered here. Check platelets during therapy; peak anti-Xa targets for treatment are about 0.5-1 units/mL (every 12 h) or 1-2 units/mL (once daily)."}}},
+{id:"doac",g:"ac",name:"DOAC Dosing",desc:"Apixaban, rivaroxaban, dabigatran and edoxaban doses by kidney function",refs:["doac","cg"],
+ fields:[{k:"drug",l:"Drug",sel:["Apixaban","Rivaroxaban","Dabigatran","Edoxaban"]},{k:"ind",l:"Indication",sel:[["af","Atrial fibrillation (stroke prevention)"],["vte","DVT/PE treatment"]]},SEX,AGE,WT("wt","Actual body weight"),SCR,YN("dial","On dialysis or end-stage kidney disease"),
+  {k:"pgd",l:"P-gp inhibitor",sel:[["none","None"],["dk","Dronedarone or systemic ketoconazole"],["oth","Another P-gp inhibitor"]],show:function(g){return g("drug")==="Dabigatran"}},
+  {k:"pge",l:"Taking verapamil, quinidine, or azithromycin, clarithromycin, erythromycin, oral itraconazole or oral ketoconazole",sel:[["0","No"],["1","Yes"]],show:function(g){return g("drug")==="Edoxaban"&&g("ind")==="vte"}}],
+ run:function(v){var c=cgAct(v),w=toKg(v.wt),d=v.dial==="1",s=toMg(v.scr),af=v.ind==="af",out,warn=[];
+  if(v.drug==="Apixaban"){
+   if(af){if(d){out=(v.age.n>=80||w<=60)?"2.5 mg twice daily":"5 mg twice daily";warn.push("ESRD on dialysis: labeling gives this dose from pharmacokinetic data; patients on dialysis were not studied in ARISTOTLE.")}
+    else{var n=(v.age.n>=80?1:0)+(w<=60?1:0)+(s>=1.5?1:0);out=n>=2?"2.5 mg twice daily ("+n+" of 3 dose-reduction criteria met)":"5 mg twice daily ("+n+" of 3 dose-reduction criteria met; 2 are needed to reduce)";
+     if(c<25)warn.push("CrCl below 25 mL/min: such patients were excluded from ARISTOTLE, so data are limited.")}}
+   else{out="10 mg twice daily for 7 days, then 5 mg twice daily";if(c<25||d)warn.push("Labeling gives no renal adjustment for DVT/PE, but patients with CrCl below 25 mL/min were not studied.")}}
+  else if(v.drug==="Rivaroxaban"){
+   if(af){out=c>50&&!d?"20 mg once daily with the evening meal":"15 mg once daily with the evening meal";
+    if(c<30||d)warn.push("CrCl below 30 mL/min and dialysis were not studied in ROCKET AF; labeling bases the 15 mg dose on pharmacokinetic data only.")}
+   else{if(c<15||d)out="Avoid: CrCl below 15 mL/min or dialysis";else{out="15 mg twice daily with food for 21 days, then 20 mg once daily with food";if(c<30)warn.push("CrCl 15 to 30 mL/min: monitor closely for bleeding.")}}}
+  else if(v.drug==="Dabigatran"){
+   if(af){if(c<15||d)out="No dosing recommendation in labeling (CrCl below 15 mL/min or dialysis)";
+    else if(c<=30)out=v.pgd!=="none"?"Avoid: P-gp inhibitor with CrCl 30 mL/min or less":"75 mg twice daily";
+    else if(c<=50&&v.pgd==="dk")out="75 mg twice daily (dronedarone or systemic ketoconazole with CrCl 30 to 50 mL/min)";
+    else out="150 mg twice daily"}
+   else{if(c<=30||d)out="No dosing recommendation in labeling (CrCl 30 mL/min or less, or dialysis)";
+    else if(c<50&&v.pgd!=="none")out="Avoid: P-gp inhibitor with CrCl below 50 mL/min";
+    else out="150 mg twice daily, after 5 to 10 days of parenteral anticoagulation"}}
+  else{
+   if(c<15||d)out="Not recommended (CrCl below 15 mL/min or dialysis)";
+   else if(af){out=c>95?"Do not use: reduced efficacy with CrCl above 95 mL/min":c>50?"60 mg once daily":"30 mg once daily"}
+   else{var rs=[];if(c<=50)rs.push("CrCl 15 to 50 mL/min");if(w<=60)rs.push("weight 60 kg or less");if(v.pge==="1")rs.push("P-gp inhibitor");
+    out=(rs.length?"30 mg once daily ("+rs.join(", ")+")":"60 mg once daily")+", after 5 to 10 days of parenteral anticoagulation"}}
+  return{rows:[["CrCl (Cockcroft-Gault, actual weight)",c+" mL/min"],["Suggested dose: "+v.drug,out]],warn:warn.join(" "),
+  note:"Doses follow current US labeling and use Cockcroft-Gault CrCl with actual body weight, as the trials did. Apixaban for atrial fibrillation: 2.5 mg twice daily if at least 2 of: age 80 or over, weight 60 kg or less, serum creatinine 1.5 mg/dL or more. Rivaroxaban for atrial fibrillation: 20 mg if CrCl above 50 mL/min, otherwise 15 mg, with the evening meal. Dabigatran: 150 mg twice daily if CrCl above 30 mL/min, 75 mg twice daily at 15-30 mL/min for atrial fibrillation. Edoxaban for atrial fibrillation: 60 mg at CrCl above 50 to 95 mL/min, 30 mg at 15-50 mL/min, and not used above 95 mL/min. Check drug interactions (strong CYP3A4 and P-gp inhibitors and inducers), liver function, extremes of weight and bleeding risk, and verify against current labeling."}}},
+{id:"warf",g:"ac",name:"Warfarin Dose Adjustment",desc:"Weekly dose change for an INR goal of 2 to 3",refs:["uwwf","holb"],
+ fields:[{k:"inr",l:"Current INR",step:"0.1",chk:lim(0.8,20,"",null,"INR")},{k:"wk",l:"Current total weekly dose (mg/week)",step:"0.5",chk:lim(1,140,"mg/week",null,"Weekly dose")},{k:"bl",l:"Bleeding",sel:[["none","No bleeding"],["minor","Minor bleeding"],["major","Major or life-threatening bleeding"]]}],
+ run:function(v){var i=v.inr.n,wk=v.wk.n,a,lo=0,hi=0,warn="";
+  if(i<1.5){a="Increase the weekly dose by 10-20%. Consider a one-time booster of 1.5-2 times the daily dose; if doses were missed, consider resuming the prior dose.";lo=10;hi=20}
+  else if(i<1.8){a="Increase the weekly dose by 5-15%. Consider a one-time booster; if doses were missed, consider resuming the prior dose.";lo=5;hi=15}
+  else if(i<2){a="A change may not be needed if the last 2 INRs were in range and there is no clear cause; otherwise increase the weekly dose by 5-10%.";lo=5;hi=10}
+  else if(i<=3){a="In range: no change."}
+  else if(i<3.3){a="A change may not be needed if the last 2 INRs were in range and bleeding risk is low; otherwise decrease the weekly dose by 5-10%.";lo=-5;hi=-10}
+  else if(i<3.5){a="Consider holding \u00bd to 1 dose, then decrease the weekly dose by 5-10% if needed.";lo=-5;hi=-10}
+  else if(i<4){a="Consider holding 1 dose, then decrease the weekly dose by 5-15% if needed.";lo=-5;hi=-15}
+  else{a="Hold until the INR is below 3, then restart with the weekly dose decreased by 5-15%.";lo=-5;hi=-15;
+   warn=i>10?"INR above 10 without bleeding: oral vitamin K (2.5-5 mg is commonly used) is suggested (CHEST 2012).":i>=4.5?"INR 4.5-10 without bleeding: routine vitamin K is not suggested (CHEST 2012); a low oral dose may be considered for patients at high bleeding risk.":""}
+  var rows=[["INR "+i+" (goal 2-3)",a]];
+  if(lo){var x=wk*(1+lo/100),y=wk*(1+hi/100),q=function(z){return rnd(z,0.5)};rows.push(["New weekly dose ("+Math.abs(lo)+"-"+Math.abs(hi)+"% "+(lo>0?"increase":"decrease")+")",q(Math.min(x,y))+" to "+q(Math.max(x,y))+" mg/week (nearest 0.5 mg)"],["Average daily dose",r2(Math.min(x,y)/7)+" to "+r2(Math.max(x,y)/7)+" mg/day"])}
+  if(v.bl==="major"){rows=[["INR "+i+" with major bleeding","Hold warfarin and reverse now"]];warn="Major bleeding: hold warfarin and give rapid reversal with 4-factor prothrombin complex concentrate plus vitamin K 5-10 mg by slow IV infusion (CHEST 2012), per your protocol."}
+  else if(v.bl==="minor")warn=(warn?warn+" ":"")+"Minor bleeding: hold warfarin, evaluate the source and consider vitamin K; recheck the INR within 24 hours.";
+  return{rows:rows,warn:warn,note:"Bands follow the UW Medicine Anticoagulation Services maintenance nomogram for a goal INR of 2-3; vitamin K advice follows the 2012 CHEST guideline. Before changing the dose, look for a cause (missed or extra doses, diet, new drugs, illness, alcohol). Recheck the INR in about 1 week after a dose change, sooner after a hold. Not for goal INR 2.5-3.5 (for example some mechanical mitral valves) or for starting doses."}}},
+
+{id:"vaso",g:"flu",name:"IV Infusion Rate (Dose \u2194 mL/hr)",desc:"mL/hr from a weight-based or fixed dose (e.g., norepinephrine mcg/kg/min), and the reverse",refs:["gah"],
+ fields:[{k:"mode",l:"Calculate",sel:[["d2r","Pump rate (mL/hr) from a dose"],["r2d","Dose from a pump rate"]]},
+  {k:"du",l:"Dose unit",sel:Object.keys(DU),def:"mcg/kg/min"},
+  {k:"dose",l:"Ordered dose",step:"any",chk:lim(0.0001,100000,"",null,"Dose"),show:function(g){return g("mode")==="d2r"}},
+  {k:"rate",l:"Pump rate (mL/hr)",step:"0.1",chk:lim(0.1,1000,"mL/hr",null,"Rate"),show:function(g){return g("mode")==="r2d"}},
+  {k:"wt",l:"Weight",units:["kg","lbs"],chk:lim(0.3,350,"kg",function(x){return toKg(x)},"Weight"),show:function(g){return DU[g("du")][1]===1}},
+  {k:"amt",l:"Drug amount in the bag",def:"4",step:"any",units:["mg","mcg","units"],chk:lim(0.0001,1e7,"",null,"Drug amount")},
+  {k:"vol",l:"Bag volume (mL)",def:"250",chk:lim(1,5000,"mL",null,"Bag volume")}],
+ run:function(v){var u=DU[v.du],isU=v.amt.u==="units";
+  if((u[0]<0)!==isU)throw new Error(isU?"The bag amount is in units, so choose a dose in units.":"The dose is in units, so enter the bag amount in units.");
+  var amt=isU?v.amt.n:(v.amt.u==="mg"?v.amt.n*1000:v.amt.n),conc=amt/v.vol.n,f=(u[0]<0?1:u[0])*u[2],w=u[1]?toKg(v.wt):1;
+  var base=isU?" units/mL":" mcg/mL",cs=isU?r2(conc)+base:(conc>=1000?r2(conc/1000)+" mg/mL ("+r2(conc)+base+")":r2(conc)+base);
+  var rows=[["Concentration",cs]];if(u[1])rows.push(["Weight",r2(w)+" kg"]);
+  if(v.mode==="d2r"){var mlh=v.dose.n*f*w/conc;rows.push(["Dose",v.dose.n+" "+v.du],["Pump rate",r2(mlh)+" mL/hr"]);
+   if(mlh<0.1)return{rows:rows,warn:"The rate is below 0.1 mL/hr, which many pumps cannot deliver. Check the dose units and concentration."}}
+  else{var d=v.rate.n*conc/(f*w);rows.push(["Pump rate",v.rate.n+" mL/hr"],["Dose delivered",(d<0.1?Math.round(d*10000)/10000:r2(d))+" "+v.du])}
+  return{rows:rows,note:"mL/hr = dose \u00d7 weight (for per-kg doses) \u00d7 60 (for per-minute doses) \u00f7 concentration, with mg converted to mcg. Example: norepinephrine 4 mg in 250 mL is 16 mcg/mL, so 0.1 mcg/kg/min for 80 kg is 0.1 \u00d7 80 \u00d7 60 \u00f7 16 = 30 mL/hr. Check the dose unit on the order (mcg/min versus mcg/kg/min is a common error), use your institution\u2019s standard concentrations and smart-pump library, and confirm the dose range for the drug."}}},
+
+{id:"kcl",g:"lyte",name:"Potassium Replacement",desc:"Suggested adult KCl dose and IV time by serum potassium",refs:["kraft","hypok"],
+ fields:[{k:"k",l:"Serum potassium (mEq/L)",step:"0.1",chk:lim(1,9,"mEq/L",null,"Potassium")},YN("ren","CrCl below 30 mL/min, dialysis or rising creatinine"),{k:"acc",l:"IV access",sel:[["per","Peripheral line"],["cen","Central line with continuous ECG monitoring"]]}],
+ run:function(v){var k=v.k.n,t,lo,hi,warn=[];
+  if(k>=4){return{rows:[["Serum potassium",k+" mEq/L"],["Replacement","Not needed"]],warn:k>5?"Potassium above 5.0 mEq/L: stop supplements and assess for hyperkalemia.":"",note:"No replacement is suggested at 4.0 mEq/L or above."}}
+  if(k>=3.5){lo=20;hi=40;t="Only if your target is 4.0 mEq/L or more (for example cardiac patients)"}
+  else if(k>=3){lo=40;hi=60;t="Mild hypokalemia"}else if(k>=2.5){lo=60;hi=80;t="Moderate hypokalemia"}else{lo=80;hi=100;t="Severe hypokalemia"}
+  if(v.ren==="1"){lo/=2;hi/=2;warn.push("Kidney impairment: the range has been halved; recheck potassium before giving more.")}
+  var mx=v.acc==="cen"?20:10;
+  if(k<2.5)warn.push("Potassium below 2.5 mEq/L: give IV with continuous ECG monitoring, and recheck after each 40 mEq.");
+  if(k<3)warn.push("Check magnesium: hypokalemia does not correct while magnesium is low.");
+  return{rows:[["Serum potassium",k+" mEq/L ("+t+")"],["Suggested KCl total",lo+" to "+hi+" mEq"],["Maximum IV rate ("+(v.acc==="cen"?"central":"peripheral")+")",mx+" mEq/h"],["Minimum IV time for "+hi+" mEq",r1(hi/mx)+" hours"],["Recheck","2 to 4 hours after an IV dose, or with the next labs"]],warn:warn.join(" "),
+  note:"The dose tiers are typical of adult inpatient protocols (3.5-3.9: 20-40 mEq; 3.0-3.4: 40-60 mEq; 2.5-2.9: 60-80 mEq; below 2.5: 80-100 mEq) and are a starting point only; follow your institution\u2019s protocol. Oral replacement is preferred when the patient can take it and is not symptomatic. Peripheral infusion above 10 mEq/h causes pain and phlebitis, and above 20 mEq/h risks rebound hyperkalemia; up to 40 mEq/h is used in some protocols only via a central line with continuous ECG monitoring. The rise per dose varies widely, especially with ongoing losses, insulin, beta-agonists or alkalosis. Not for children or diabetic ketoacidosis."}}},
+{id:"mg",g:"lyte",name:"Magnesium Replacement",desc:"Suggested adult IV magnesium sulfate dose by serum magnesium",refs:["kraft","hypomg"],
+ fields:[{k:"mg",l:"Serum magnesium",step:"0.01",units:["mg/dL","mmol/L","mEq/L"],chk:lim(0.2,10,"mg/dL",function(x){return x.u==="mmol/L"?x.n*2.431:x.u==="mEq/L"?x.n*1.2155:x.n},"Magnesium")},YN("ren","CrCl below 30 mL/min, dialysis or rising creatinine")],
+ run:function(v){var m=v.mg.u==="mmol/L"?v.mg.n*2.431:v.mg.u==="mEq/L"?v.mg.n*1.2155:v.mg.n,lo,hi,warn=[];
+  if(m>=2)return{rows:[["Serum magnesium",r2(m)+" mg/dL"],["Replacement","Not needed"]],note:"No replacement is suggested at 2.0 mg/dL or above."};
+  if(m>=1.6){lo=1;hi=2}else if(m>=1){lo=2;hi=4}else{lo=4;hi=8}
+  if(v.ren==="1"){lo/=2;hi/=2;warn.push("Kidney impairment: the range has been halved because magnesium accumulates; recheck before giving more.")}
+  if(m<1)warn.push("Magnesium below 1.0 mg/dL: monitor the ECG and reflexes.");
+  return{rows:[["Serum magnesium",r2(m)+" mg/dL ("+r2(m/2.431)+" mmol/L)"],["Suggested magnesium sulfate IV",lo+" to "+hi+" g"],["Usual infusion time (about 1 g/h)",lo+" to "+hi+" hours"],["Magnesium content",r1(lo*8.12)+" to "+r1(hi*8.12)+" mEq"]],warn:warn.join(" "),
+  note:"Tiers follow the Kraft 2005 ICU review (1.6-1.9 mg/dL: 1-2 g; 1.0-1.5 mg/dL: 2-4 g; below 1.0 mg/dL: 4-8 g). Give non-urgent doses at about 1 g/h, since faster infusion increases urinary loss; about half of an IV dose is excreted, so repeated doses over several days may be needed. Torsades de pointes or seizures need a faster emergency dose per ACLS or your protocol. 1 g magnesium sulfate = 8.12 mEq = 4.06 mmol. Follow your institution\u2019s protocol."}}},
+{id:"na",g:"lyte",name:"Sodium Correction Rate",desc:"Expected change in serum sodium per liter of infusate (Adrogu\u00e9-Madias)",refs:["adro","adrh","verb"],
+ fields:[SEX,{k:"age",l:"Age (years)",chk:lim(0,120,"years",null,"Age")},WT("wt","Weight"),{k:"na",l:"Serum sodium (mEq/L)",step:"1",chk:lim(100,190,"mEq/L",null,"Serum sodium")},
+  {k:"inf",l:"Infusate",sel:[["513","3% sodium chloride (Na 513 mEq/L)"],["154","0.9% sodium chloride (Na 154)"],["lr","Lactated Ringer\u2019s (Na 130, K 4)"],["77","0.45% sodium chloride (Na 77)"],["34","0.2% sodium chloride (Na 34)"],["0","5% dextrose in water (Na 0)"]],def:"154"},
+  {k:"kadd",l:"Potassium added to the infusate (mEq/L), optional",opt:1,chk:lim(0,80,"mEq/L",null,"Added potassium")},
+  {k:"goal",l:"Planned change over 24 h (mEq/L)",def:"6",step:"0.5",chk:lim(0.5,20,"mEq/L",null,"Planned change")}],
+ run:function(v){var w=toKg(v.wt),a=v.age.n,f=a<18?0.6:v.sex==="male"?(a>=65?0.5:0.6):(a>=65?0.45:0.5),tbw=w*f,
+  inaN=v.inf==="lr"?130:parseFloat(v.inf),inaK=(v.inf==="lr"?4:0)+v.kadd.n,na=v.na.n,d=(inaN+inaK-na)/(tbw+1),warn=[];
+  if(Math.abs(d)<0.05)throw new Error("This infusate would not change the serum sodium meaningfully. Choose another fluid.");
+  var hypo=na<135,hyper=na>145;
+  if(hypo&&d<0)throw new Error("This infusate would lower an already low sodium. Choose a fluid with a higher sodium content.");
+  if(hyper&&d>0)throw new Error("This infusate would raise an already high sodium. Choose a fluid with a lower sodium content.");
+  var L=v.goal.n/Math.abs(d);
+  if(hypo&&v.goal.n>8)warn.push("For hyponatremia, the expert panel limit is 8 mEq/L in any 24 h for patients at high risk of osmotic demyelination (sodium 120 or below, alcohol use disorder, malnutrition, hypokalemia, liver disease) and 10-12 mEq/L for others.");
+  if(hyper&&v.goal.n>10)warn.push("For chronic hypernatremia, lower sodium by no more than about 10 mEq/L in 24 h (0.5 mEq/L/h).");
+  if(!hypo&&!hyper)warn.push("The sodium is in the normal range.");
+  return{rows:[["Total body water ("+f+" \u00d7 weight)",r1(tbw)+" L"],["Expected change per 1 L of infusate",(d>0?"+":"")+r2(d)+" mEq/L"],["Volume for a "+v.goal.n+" mEq/L change",Math.round(L*1000)+" mL"],["Rate if given over 24 h",r1(L*1000/24)+" mL/h"],["Expected change per hour",r2(v.goal.n/24)+" mEq/L/h"]],warn:warn.join(" "),
+  note:"Change in serum Na = (infusate Na + infusate K \u2212 serum Na) \u00f7 (total body water + 1). Total body water is 0.6 \u00d7 weight in children and younger men, 0.5 in younger women and older men, and 0.45 in older women (65 years or older). The formula ignores ongoing losses, urine output and the water diuresis that can follow correction, so it often underestimates the actual change. Check sodium every 2-4 hours during active correction. Severe symptomatic hyponatremia is treated with hypertonic saline boluses per protocol, not this rate alone."}}},
+
+{id:"chads",g:"risk",name:"CHA\u2082DS\u2082-VASc",desc:"Stroke risk in atrial fibrillation and anticoagulation guidance",refs:["lip","af23"],
+ fields:[SEX,AGE,YN("chf","Heart failure or LV dysfunction"),YN("htn","Hypertension"),YN("dm","Diabetes"),YN("st","Prior stroke, TIA or thromboembolism"),YN("vasc","Vascular disease (prior MI, peripheral artery disease, aortic plaque)")],
+ run:function(v){var a=v.age.n,f=v.sex==="female",s=(a>=75?2:a>=65?1:0)+(f?1:0)+(+v.chf)+(+v.htn)+(+v.dm)+2*(+v.st)+(+v.vasc),nf=s-(f?1:0),t,c;
+  if(nf>=2){t="Anticoagulation is recommended";c="bad"}else if(nf===1){t="Anticoagulation is reasonable (shared decision)";c="mid"}else{t="Anticoagulation is not indicated on this score";c="ok"}
+  return{rows:[["CHA\u2082DS\u2082-VASc score",s+" of 9"],["Score without the sex point",String(nf)],["2023 ACC/AHA/ACCP/HRS guidance",'<span class="'+c+'">'+t+"</span>"]],html:1,
+  note:"Points: heart failure 1, hypertension 1, age 75 or over 2, diabetes 1, stroke/TIA/thromboembolism 2, vascular disease 1, age 65-74 1, female sex 1. The 2023 US guideline recommends anticoagulation at a score of 2 or more in men or 3 or more in women, and considers it reasonable at 1 in men or 2 in women. Female sex is a risk modifier rather than a risk factor on its own; the 2024 ESC guideline uses CHA\u2082DS\u2082-VA, which drops it. Weigh bleeding risk and patient preference."}}},
+{id:"hasbled",g:"risk",name:"HAS-BLED",desc:"One-year major bleeding risk on anticoagulation",refs:["pist","af23"],
+ fields:[YN("h","Uncontrolled hypertension (systolic above 160 mmHg)"),YN("ren","Abnormal kidney function (dialysis, transplant, or creatinine 2.26 mg/dL / 200 \u00b5mol/L or more)"),YN("liv","Abnormal liver function (cirrhosis, or bilirubin over 2 \u00d7 ULN with AST/ALT/ALP over 3 \u00d7 ULN)"),YN("st","Prior stroke"),YN("bl","Prior major bleeding or predisposition to bleeding"),YN("inr","Labile INR (time in range below 60%)"),YN("el","Age over 65"),YN("dr","Antiplatelet or NSAID use"),YN("al","Alcohol use (8 or more drinks a week)")],
+ run:function(v){var s=["h","ren","liv","st","bl","inr","el","dr","al"].reduce(function(t,k){return t+(+v[k])},0),hi=s>=3;
+  return{rows:[["HAS-BLED score",s+" of 9"],["Bleeding risk",'<span class="'+(hi?"bad":s===2?"mid":"ok")+'">'+(hi?"High (3 or more)":s===2?"Moderate":"Low")+"</span>"]],html:1,
+  note:"One point each for: uncontrolled hypertension, abnormal kidney function, abnormal liver function, stroke, bleeding history, labile INR, age over 65, antiplatelet/NSAID use, alcohol use. A score of 3 or more marks high bleeding risk and calls for closer follow-up and correction of modifiable factors (blood pressure, NSAIDs, alcohol, INR control). A high score alone is not a reason to withhold anticoagulation."}}},
+{id:"pugh",g:"risk",name:"Child-Pugh Score",desc:"Severity of cirrhosis for prognosis and drug dosing",refs:["pugh","lab"],
+ fields:[{k:"bili",l:"Total bilirubin",step:"0.1",units:["mg/dL","\u00b5mol/L"],chk:lim(0.1,60,"mg/dL",function(x){return x.u==="\u00b5mol/L"?x.n/17.1:x.n},"Bilirubin")},{k:"alb",l:"Serum albumin",step:"0.1",units:["g/dL","g/L"],chk:lim(0.5,7,"g/dL",function(x){return x.u==="g/L"?x.n/10:x.n},"Albumin")},{k:"inr",l:"INR",step:"0.1",chk:lim(0.8,15,"",null,"INR")},{k:"asc",l:"Ascites",sel:[["1","None"],["2","Mild (controlled with diuretics)"],["3","Moderate to severe (refractory)"]]},{k:"enc",l:"Hepatic encephalopathy",sel:[["1","None"],["2","Grade 1-2 (or controlled with medication)"],["3","Grade 3-4 (or refractory)"]]}],
+ run:function(v){var b=v.bili.u==="\u00b5mol/L"?v.bili.n/17.1:v.bili.n,a=v.alb.u==="g/L"?v.alb.n/10:v.alb.n,i=v.inr.n;
+  var pb=b<2?1:b<=3?2:3,pa=a>3.5?1:a>=2.8?2:3,pi=i<1.7?1:i<=2.3?2:3,s=pb+pa+pi+(+v.asc)+(+v.enc),cl=s<=6?"A":s<=9?"B":"C";
+  return{rows:[["Points: bilirubin / albumin / INR",pb+" / "+pa+" / "+pi],["Points: ascites / encephalopathy",v.asc+" / "+v.enc],["Child-Pugh score",s+" (5-15)"],["Class",'<span class="'+(cl==="A"?"ok":cl==="B"?"mid":"bad")+'">Class '+cl+(cl==="A"?" (well-compensated)":cl==="B"?" (significant functional compromise)":" (decompensated)")+"</span>"]],html:1,
+  note:"Bilirubin below 2 mg/dL (34 \u00b5mol/L) 1 point, 2-3 mg/dL 2, above 3 mg/dL 3; albumin above 3.5 g/dL 1, 2.8-3.5 g/dL 2, below 2.8 g/dL 3; INR below 1.7 1, 1.7-2.3 2, above 2.3 3; ascites and encephalopathy 1-3. Class A 5-6, B 7-9, C 10-15. In primary biliary cholangitis or sclerosing cholangitis, higher bilirubin cut-offs (1-4, 4-10, above 10 mg/dL) are often used. Drug labeling uses the class for hepatic dose adjustment; check each drug\u2019s labeling."}}},
+{id:"qtc",g:"risk",name:"QTc Calculator",desc:"Corrected QT by Bazett, Fridericia, Framingham and Hodges",refs:["baz","frid","sag","hod","rau","drew"],
+ fields:[SEX,{k:"qt",l:"Measured QT interval (ms)",chk:lim(200,800,"ms",null,"QT interval")},{k:"hr",l:"Heart rate (beats/min)",chk:lim(20,250,"beats/min",null,"Heart rate")},{k:"fm",l:"Formula to interpret",sel:[["baz","Bazett"],["fri","Fridericia"],["fra","Framingham"],["hod","Hodges"]],def:"fri"},{k:"base",l:"Baseline QTc (ms), optional",opt:1,chk:lim(250,800,"ms",null,"Baseline QTc")}],
+ run:function(v){var qt=v.qt.n,hr=v.hr.n,rr=60/hr,q={baz:qt/Math.sqrt(rr),fri:qt/Math.cbrt(rr),fra:qt+154*(1-rr),hod:qt+1.75*(hr-60)},x=Math.round(q[v.fm]),f=v.sex==="female",lim2=f?460:450,t,c,warn=[];
+  if(x>500){t="Markedly prolonged (above 500 ms): high risk of torsades de pointes";c="bad"}else if(x>=lim2){t="Prolonged ("+lim2+" ms or more in "+(f?"women":"men")+")";c="mid"}else if(x<=390){t="Short (390 ms or less)";c="mid"}else{t="Normal";c="ok"}
+  if(v.base.n>0&&x-v.base.n>60)warn.push("QTc has increased by more than 60 ms from baseline ("+Math.round(x-v.base.n)+" ms), which also signals risk; review QT-prolonging drugs and electrolytes.");
+  if(x>500)warn.push("Review and stop QT-prolonging drugs where possible, correct potassium and magnesium, and monitor the ECG.");
+  if(hr>90||hr<60)warn.push("At heart rates outside 60-90, Bazett over- or under-corrects; Fridericia or Framingham is more reliable.");
+  return{rows:[["RR interval",r2(rr*1000)+" ms"],["QTc Bazett",Math.round(q.baz)+" ms"],["QTc Fridericia",Math.round(q.fri)+" ms"],["QTc Framingham",Math.round(q.fra)+" ms"],["QTc Hodges",Math.round(q.hod)+" ms"],["Interpretation ("+{baz:"Bazett",fri:"Fridericia",fra:"Framingham",hod:"Hodges"}[v.fm]+")",'<span class="'+c+'">'+t+"</span>"]],html:1,warn:warn.join(" "),
+  note:"RR = 60 \u00f7 heart rate (s). Bazett QT \u00f7 \u221aRR; Fridericia QT \u00f7 \u221bRR; Framingham QT + 154 \u00d7 (1 \u2212 RR); Hodges QT + 1.75 \u00d7 (HR \u2212 60). The AHA/ACCF/HRS thresholds for a prolonged QTc are 450 ms or more in men and 460 ms or more in women; a QTc above 500 ms, or a rise of more than 60 ms, indicates high risk of torsades de pointes. Measure QT in lead II or V5, and use a correction for wide QRS (bundle branch block or pacing)."}}},
+
+{id:"basal",g:"ins",name:"Basal-Bolus Insulin Start",desc:"Starting total daily dose, basal and mealtime insulin for hospitalized adults",refs:["umr","endo","ada"],
+ fields:[WT("wt","Weight"),GLU("bg","Current or average blood glucose"),{k:"age",l:"Age (years)",chk:lim(18,120,"years",null,"Age")},YN("ren","eGFR below 60 mL/min/1.73 m\u00b2"),{k:"eat",l:"Eating",sel:[["y","Eating meals"],["n","Not eating (NPO or poor intake)"]]}],
+ run:function(v){var w=toKg(v.wt),g=glu(v.bg),low=v.age.n>=70||v.ren==="1",lo,hi,warn=[];
+  if(g<140)warn.push("Glucose below 140 mg/dL: a scheduled basal-bolus start may not be needed; consider correction insulin only and reassess.");
+  if(g>400)warn.push("Glucose above 400 mg/dL: assess for DKA or hyperosmolar state, which need an IV insulin protocol.");
+  if(low){lo=0.2;hi=0.3}else if(g<=200){lo=hi=0.4}else{lo=hi=0.5}
+  var t=function(k){return Math.round(w*k)},rg=function(a,b){return a===b?a+" units":a+" to "+b+" units"};
+  var TL=t(lo),TH=t(hi),bL=Math.round(TL/2),bH=Math.round(TH/2),mL=Math.round(TL/6),mH=Math.round(TH/6);
+  var rows=[["Weight-based factor",lo===hi?lo+" units/kg/day":lo+" to "+hi+" units/kg/day (age 70 or over, or eGFR below 60)"],["Total daily dose",rg(TL,TH)],["Basal (about 50%), once daily",rg(bL,bH)],["Mealtime rapid-acting, each of 3 meals",v.eat==="y"?rg(mL,mH):"Hold while not eating"],["Correction insulin","Add a correction scale (see the Insulin Correction Scale calculator)"]];
+  if(v.eat==="n")warn.push("Not eating: give basal insulin with correction doses only; start mealtime insulin when the patient eats.");
+  return{rows:rows,warn:warn.join(" "),note:"Starting doses follow the RABBIT 2 trial and the Endocrine Society guideline for non-critically ill adults with type 2 diabetes: 0.4 units/kg/day if glucose is 140-200 mg/dL, 0.5 units/kg/day if 201-400 mg/dL, and 0.2-0.3 units/kg/day for age 70 or over or eGFR below 60, split half basal (glargine or detemir once daily) and half mealtime rapid-acting insulin in 3 doses. Stop oral and non-insulin injectable agents in hospital per protocol. Adjust the basal dose by 10-20% every 1-2 days to reach a glucose of 100-180 mg/dL, and reduce it if any glucose is below 70 mg/dL. Patients with type 1 diabetes always need basal insulin, even when not eating."}}},
+{id:"corr",g:"ins",name:"Insulin Correction Scale",desc:"Rapid-acting correction dose by glucose and insulin sensitivity",refs:["umr","endo"],
+ fields:[GLU("bg","Current blood glucose"),{k:"col",l:"Scale",sel:[["1","Insulin-sensitive (older, kidney impairment, not eating)"],["2","Usual"],["3","Insulin-resistant (steroids, more than 80 units/day at home)"]],def:"2"},{k:"tm",l:"Timing",sel:[["meal","Before a meal"],["hs","Bedtime"]]}],
+ run:function(v){var g=glu(v.bg),c=+v.col,d=0,warn="";
+  if(g<70)return{rows:[["Blood glucose",Math.round(g)+" mg/dL"],["Correction dose","None: treat hypoglycemia now"]],warn:"Glucose below 70 mg/dL: follow your hypoglycemia protocol, recheck in 15 minutes, and move down one scale.",note:""};
+  if(g>140)for(var i=0;i<RAB.length;i++)if(g<=RAB[i][0]){d=RAB[i][c];break}
+  var bd=v.tm==="hs"?d/2:d;
+  if(g>400)warn="Glucose above 400 mg/dL: notify the prescriber and consider checking for ketones.";
+  var tab=RAB.map(function(r,i){return["  "+RABL[i]+" mg/dL",r[c]+" units"]});
+  return{rows:[["Blood glucose",Math.round(g)+" mg/dL ("+r1(g/18)+" mmol/L)"],["Correction dose",bd+" units rapid-acting"+(v.tm==="hs"&&d?" (half the scale dose at bedtime)":"")]].concat([["Scale ("+["","insulin-sensitive","usual","insulin-resistant"][c]+")",""]]).concat(tab),warn:warn,
+  note:"Supplemental scale from the RABBIT 2 trial and Endocrine Society guideline (units for glucose 141-180, 181-220, 221-260, 261-300, 301-350, 351-400, above 400 mg/dL): sensitive 2, 4, 6, 8, 10, 12, 14; usual 4, 6, 8, 10, 12, 14, 16; resistant 6, 8, 10, 12, 14, 16, 18. Give before meals with the mealtime dose, and half the dose at bedtime. In patients not eating, use the sensitive scale every 4-6 hours. Move up one scale if glucose stays above 140 mg/dL without hypoglycemia, and down one if any glucose is below 70 mg/dL. Correction insulin alone (sliding scale) is not recommended as the only regimen. Follow your institution\u2019s scale."}}}
+];
+CALCS=CALCS.concat(NEWX);
+CALCS.forEach(function(c){if(c.id==="ca")c.g="lyte"});
+var ORD=["fluids","drip","gtts","vaso","hep","enox","doac","warf","kcl","mg","ca","na","chads","hasbled","pugh","qtc","basal","corr","crcl","vanc","ibw","amino","gfr","anc","map","hba1c","apap","apapped","ibuped","neo","mgkg","bsa","schwartz"];
 CALCS.sort(function(a,b){var x=ORD.indexOf(a.id),y=ORD.indexOf(b.id);return(x<0?99:x)-(y<0?99:y)});
 
 
@@ -318,14 +551,18 @@ function optHtml(a){return a.map(function(o){var v=Array.isArray(o)?o[0]:o,l=Arr
 function gv(c,k){var e=$("f_"+k);if(e)return e.value;var f=c.fields.filter(function(x){return x.k===k})[0];if(f.def!==undefined)return f.def;var a=f.sel;return Array.isArray(a[0])?a[0][0]:a[0]}
 function refList(ids){return '<ol class="refs">'+ids.map(function(i){return"<li>"+esc(R[i])+"</li>"}).join("")+"</ol>"}
 
-var GN={clin:"Clinical",flu:"IV Fluids & Conversions",conv:"Drug Conversions",ped:"Pediatrics",neon:"Neonatal"};
-var GD={clin:"Renal function, vancomycin and aminoglycoside dosing, body weight, corrected calcium, ANC, blood pressure, HbA1c and acetaminophen overdose",
-flu:"Maintenance fluid rates, bolus volumes, infusion drip rates and drops to mL/hr",
+var GN={clin:"Clinical",ac:"Anticoagulation",flu:"IV Fluids & Infusions",lyte:"Electrolytes",risk:"Risk Scores",ins:"Insulin",conv:"Drug Conversions",ped:"Pediatrics",neon:"Neonatal"};
+var GD={clin:"Renal function, vancomycin and aminoglycoside dosing, body weight, ANC, blood pressure, HbA1c and acetaminophen overdose",
+ac:"Heparin nomogram, enoxaparin and DOAC doses adjusted for kidney function, and warfarin dose changes",
+flu:"Maintenance fluid rates, bolus volumes, drip rates, drops to mL/hr, and infusion rates from mcg/kg/min doses",
+lyte:"Potassium and magnesium replacement, corrected calcium and safe sodium correction rates",
+risk:"CHA\u2082DS\u2082-VASc, HAS-BLED, Child-Pugh and QTc",
+ins:"Basal-bolus starting doses and correction scales for hospitalized adults",
 conv:"Equivalent doses within a drug class, and opioid morphine milligram equivalents",
 ped:"Weight-based pediatric dosing, body surface area and pediatric eGFR",
 neon:"Delivery-room and NICU doses by weight, including dextrose, vitamin K, antibiotics and surfactant"};
-var GRP=[["clin","Clinical","clinical"],["flu","IV Fluids & Conversions","iv"],["conv","Drug Conversions","conversions"],["ped","Pediatrics","pediatrics"],["neon","Neonatal","neonatal"]];
-var GHASH={clinical:"clin",iv:"flu",conversions:"conv",pediatrics:"ped",neonatal:"neon"};
+var GRP=[["clin","Clinical","clinical"],["ac","Anticoagulation","anticoagulation"],["flu","IV Fluids & Infusions","iv"],["lyte","Electrolytes","electrolytes"],["risk","Risk Scores","risk-scores"],["ins","Insulin","insulin"],["conv","Drug Conversions","conversions"],["ped","Pediatrics","pediatrics"],["neon","Neonatal","neonatal"]];
+var GHASH={clinical:"clin",anticoagulation:"ac",electrolytes:"lyte","risk-scores":"risk",insulin:"ins",iv:"flu",conversions:"conv",pediatrics:"ped",neonatal:"neon"};
 var CUR=null,PREV=null;
 var TKEY="pharmcalc_theme_v1",TMODES=["auto","light","dark"],
   TLAB={auto:"\u25D0 Auto",light:"\u2600 Light",dark:"\u263E Dark"},
@@ -368,7 +605,7 @@ function favlist(){
   $("bk").onclick=function(){location.hash=""};
   bindRows();
 }
-function foot(){return '<div class="warn">For educational use by healthcare professionals. Not a substitute for clinical judgment. Verify all results.<br>Version 2.3 · formulas and dose tables last reviewed 17 December 2026 · <a href="privacy.html">Privacy and terms</a></div>'+
+function foot(){return '<div class="warn">For educational use by healthcare professionals. Not a substitute for clinical judgment. Verify all results.<br>Version 2.4 · formulas and dose tables last reviewed 18 December 2026 · <a href="privacy.html">Privacy and terms</a></div>'+
   '<div class="card"><h2>References</h2>'+refList(Object.keys(R))+"</div>"}
 function tabsHtml(g){return'<div class="tabs" role="tablist">'+
   GRP.map(function(t){return'<button class="tab" role="tab" aria-selected="'+(t[0]===g)+'" data-t="'+t[2]+'" data-c="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>"}
