@@ -368,7 +368,7 @@ function favlist(){
   $("bk").onclick=function(){location.hash=""};
   bindRows();
 }
-function foot(){return '<div class="warn">For educational use by healthcare professionals. Not a substitute for clinical judgment. Verify all results.<br>Version 2.2 · formulas and dose tables last reviewed 17 December 2026.</div>'+
+function foot(){return '<div class="warn">For educational use by healthcare professionals. Not a substitute for clinical judgment. Verify all results.<br>Version 2.3 · formulas and dose tables last reviewed 17 December 2026 · <a href="privacy.html">Privacy and terms</a></div>'+
   '<div class="card"><h2>References</h2>'+refList(Object.keys(R))+"</div>"}
 function tabsHtml(g){return'<div class="tabs" role="tablist">'+
   GRP.map(function(t){return'<button class="tab" role="tab" aria-selected="'+(t[0]===g)+'" data-t="'+t[2]+'" data-c="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>"}

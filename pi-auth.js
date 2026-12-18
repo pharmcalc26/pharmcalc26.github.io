@@ -1,11 +1,14 @@
-/* Pi Network sign-in for PharmCalc.
-   Static frontend, so the access token is exchanged with App Studio from the browser.
-   The identity App Studio returns is the only one this app trusts: the uid and username
-   that Pi.authenticate() hands back come from the browser and are deliberately ignored. */
+/* Pi Network sign-in for PharmCalc (Pi Mainnet).
+   PharmCalc is a static site with no backend and stores nothing about the user, so the
+   sign-in only shows who is signed in. The username is confirmed with Pi's own /v2/me
+   endpoint using the access token from Pi.authenticate(); if that check cannot be made
+   from the browser, the app says so and treats the name as unverified. Nothing in the
+   calculators depends on who is signed in. */
 (function(){
 "use strict";
-var EXCHANGE="https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login";
-var session=null;              // {sessionToken, user:{uid, username}} - memory only, never stored
+var SANDBOX=false;             // false for Pi Mainnet; true only while testing in the Pi sandbox
+var ME="https://api.minepi.com/v2/me";
+var session=null;              // {user:{uid, username}, verified} - memory only, never stored
 var busy=false;
 var bar,msg,btn;
 
@@ -41,27 +44,34 @@ function onIncompletePaymentFound(payment){
   try{console.log("Pi: incomplete payment found",payment&&payment.identifier)}catch(e){}
 }
 
+function verify(token){
+  return fetch(ME,{headers:{"Authorization":"Bearer "+token}})
+    .then(function(r){if(!r.ok)throw new Error("Pi rejected the sign-in (HTTP "+r.status+").");return r.json()})
+    .then(function(d){if(!d||!d.uid)throw new Error("Pi returned no user.");return{uid:d.uid,username:d.username}});
+}
+
 function signIn(){
   if(busy)return;
   if(!window.Pi){say("The Pi SDK did not load, so signing in is not possible here. Open PharmCalc in the Pi Browser.",true);return}
   busy=true;say("Signing in...",true);
+  var auth;
   Promise.resolve()
-    .then(function(){return window.Pi.init({version:"2.0"})})   // must finish before authenticate
+    .then(function(){return window.Pi.init({version:"2.0",sandbox:SANDBOX})})   // must finish before authenticate
     .then(function(){return window.Pi.authenticate(["username"],onIncompletePaymentFound)})
-    .then(function(auth){
+    .then(function(a){
+      auth=a;
       if(!auth||!auth.accessToken)throw new Error("Pi did not return an access token.");
-      return fetch(EXCHANGE,{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({accessToken:auth.accessToken})});   // the access token only
+      return verify(auth.accessToken).then(function(u){return{user:u,verified:true}},function(e){
+        // A rejected token is a failed sign-in. A network or CORS failure is not: fall back
+        // to the name the Pi Browser gave, marked as unverified.
+        if(/HTTP 4/.test(e&&e.message))throw e;
+        if(!auth.user||!auth.user.uid)throw new Error("Pi returned no user.");
+        return{user:{uid:auth.user.uid,username:auth.user.username},verified:false};
+      });
     })
-    .then(function(r){
-      if(!r.ok)throw new Error("App Studio rejected the sign-in (HTTP "+r.status+").");
-      return r.json();
-    })
-    .then(function(d){
-      if(!d||!d.sessionToken||!d.user||!d.user.uid)throw new Error("App Studio returned no session.");
-      session={sessionToken:d.sessionToken,user:{uid:d.user.uid,username:d.user.username}};
-      busy=false;
-      say("Signed in as "+(session.user.username||session.user.uid)+".",false);
+    .then(function(s){
+      session=s;busy=false;
+      say("Signed in as "+(s.user.username||s.user.uid)+(s.verified?".":" (not verified with Pi)."),false);
     })
     .catch(function(e){
       busy=false;
@@ -69,10 +79,10 @@ function signIn(){
     });
 }
 
-/* What the rest of the app may read: the App Studio identity, never the browser's. */
+/* What the rest of the app may read. */
 window.PharmCalcPi={
   user:function(){return session?{uid:session.user.uid,username:session.user.username}:null},
-  sessionToken:function(){return session?session.sessionToken:null}
+  verified:function(){return !!(session&&session.verified)}
 };
 
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);

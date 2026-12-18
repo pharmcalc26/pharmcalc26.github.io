@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>PharmCalc</title>
 <meta name="claude:search" content="PharmCalc is a set of clinical calculators for pharmacists and nurses, shown in tabs: clinical dosing, IV fluids, drug conversions and pediatrics. It covers creatinine clearance, AUC-guided vancomycin and aminoglycoside dosing, acetaminophen overdose, statin, ACE inhibitor, ARB, benzodiazepine, steroid and opioid MME conversions, and weight-based pediatric and neonatal doses. A required disclaimer must be accepted first, inputs are range-checked, and each calculator lists professional references. Similar to Medscape or MDCalc style tools.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'none'; connect-src 'self' https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com; frame-ancestors 'self' https://*.pinet.com https://*.minepi.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'none'; connect-src 'self' https://socialchain.app https://api.minepi.com; frame-ancestors 'self' https://*.pinet.com https://*.minepi.com">
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="theme.js"></script>
@@ -81,6 +81,7 @@ main{padding-bottom:104px}
 .res h2{color:var(--ga)}
 main button.b{background:var(--ga,var(--pri));color:var(--on)}
 main button.b.o{background:transparent;color:var(--ink)}
+.warn a{color:inherit;font-weight:600}
 </style>
 </head>
 <body class="locked">
