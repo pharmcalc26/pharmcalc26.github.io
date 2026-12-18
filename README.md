@@ -5,6 +5,8 @@ at https://pharmcalc26.github.io/ and listed as a Pi Network Mainnet app.
 
 - `index.html` — the application. A disclaimer must be accepted before the calculators appear.
 - `app.js` — calculator definitions and UI (kept out of the HTML so the page needs no `script-src 'unsafe-inline'`).
+  Tabs: Clinical, Anticoagulation, IV Fluids & Infusions, Electrolytes, Risk Scores, Insulin,
+  Drug Conversions, Pediatrics and Neonatal. Each calculator lists its references.
 - `pi-auth.js` — optional Pi Network sign-in. `SANDBOX` at the top is `false` for Mainnet.
   The username is confirmed with Pi's `/v2/me` endpoint; nothing in the app depends on it.
 - `privacy.html` — privacy policy and terms of use (use its URL in the Developer Portal).
